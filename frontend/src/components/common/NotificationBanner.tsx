@@ -1,21 +1,21 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import { useSocket, InAppNotificationData } from '../../context/SocketContext.js';
 import { useNavigate } from 'react-router-dom';
 import { useChat } from '../../context/ChatContext.js';
 import { getAvatarFallbackColor, getInitials } from '../../utils/format.js';
 import {
-  X,
-  CheckCircle,
-  Info,
-  AlertTriangle,
-  MessageSquare,
-  Image as ImageIcon,
-  Smile,
-  UserPlus,
-  Sparkles,
-  ArrowRight,
-  Bell,
-} from 'lucide-react';
+  Cross2Icon,
+  CheckCircledIcon,
+  InfoCircledIcon,
+  ExclamationTriangleIcon,
+  ChatBubbleIcon,
+  ImageIcon,
+  FaceIcon,
+  PersonIcon,
+  MagicWandIcon,
+  ArrowRightIcon,
+  BellIcon,
+} from '@radix-ui/react-icons';
 
 export const NotificationBanner: React.FC = () => {
   const {
@@ -28,6 +28,55 @@ export const NotificationBanner: React.FC = () => {
   } = useSocket();
   const { selectConversation } = useChat();
   const navigate = useNavigate();
+
+  const [isPermissionDismissed, setIsPermissionDismissed] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('talkcross_notif_prompt_dismissed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [bannerSwipeX, setBannerSwipeX] = useState<number>(0);
+  const [isBannerSwiping, setIsBannerSwiping] = useState<boolean>(false);
+  const bannerTouchStartX = useRef<number>(0);
+  const bannerTouchStartY = useRef<number>(0);
+
+  const handleDismissPermissionBanner = () => {
+    setIsPermissionDismissed(true);
+    setBannerSwipeX(0);
+    setIsBannerSwiping(false);
+    try {
+      sessionStorage.setItem('talkcross_notif_prompt_dismissed', 'true');
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleBannerTouchStart = (e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    bannerTouchStartX.current = touch.clientX;
+    bannerTouchStartY.current = touch.clientY;
+    setIsBannerSwiping(true);
+  };
+
+  const handleBannerTouchMove = (e: React.TouchEvent) => {
+    if (!isBannerSwiping) return;
+    const touch = e.touches[0];
+    const diffX = touch.clientX - bannerTouchStartX.current;
+    const diffY = Math.abs(touch.clientY - bannerTouchStartY.current);
+    if (Math.abs(diffX) > 8 && Math.abs(diffX) > diffY) {
+      setBannerSwipeX(diffX);
+    }
+  };
+
+  const handleBannerTouchEnd = () => {
+    if (Math.abs(bannerSwipeX) > 70) {
+      handleDismissPermissionBanner();
+      return;
+    }
+    setIsBannerSwiping(false);
+    setBannerSwipeX(0);
+  };
 
   const handleNotificationClick = (notif: InAppNotificationData) => {
     dismissInAppNotification(notif.id);
@@ -45,28 +94,28 @@ export const NotificationBanner: React.FC = () => {
     switch (type) {
       case 'image':
         return {
-          icon: <ImageIcon size={13} />,
+          icon: <ImageIcon width={13} height={13} />,
           label: 'Photo',
           gradient: 'linear-gradient(135deg, #e11d48, #9f1239)',
           color: '#f43f5e',
         };
       case 'sticker':
         return {
-          icon: <Smile size={13} />,
+          icon: <FaceIcon width={13} height={13} />,
           label: 'Sticker',
           gradient: 'linear-gradient(135deg, #8b5cf6, #6d28d9)',
           color: '#a78bfa',
         };
       case 'friend_request':
         return {
-          icon: <UserPlus size={13} />,
+          icon: <PersonIcon width={13} height={13} />,
           label: 'Friend Request',
           gradient: 'linear-gradient(135deg, #06b6d4, #0891b2)',
           color: '#22d3ee',
         };
       case 'friend_accepted':
         return {
-          icon: <Sparkles size={13} />,
+          icon: <MagicWandIcon width={13} height={13} />,
           label: 'Connected',
           gradient: 'linear-gradient(135deg, #10b981, #059669)',
           color: '#34d399',
@@ -74,7 +123,7 @@ export const NotificationBanner: React.FC = () => {
       case 'message':
       default:
         return {
-          icon: <MessageSquare size={13} />,
+          icon: <ChatBubbleIcon width={13} height={13} />,
           label: 'New Message',
           gradient: 'linear-gradient(135deg, #e11d48, #881337)',
           color: '#fb7185',
@@ -83,9 +132,9 @@ export const NotificationBanner: React.FC = () => {
   };
 
   const toastIcon = {
-    success: <CheckCircle size={18} color="#10b981" />,
-    warning: <AlertTriangle size={18} color="#f59e0b" />,
-    info: <Info size={18} color="#06b6d4" />,
+    success: <CheckCircledIcon width={18} height={18} color="#10b981" />,
+    warning: <ExclamationTriangleIcon width={18} height={18} color="#f59e0b" />,
+    info: <InfoCircledIcon width={18} height={18} color="#06b6d4" />,
   }[toast?.type || 'info'];
 
   return (
@@ -103,9 +152,12 @@ export const NotificationBanner: React.FC = () => {
         pointerEvents: 'none',
       }}
     >
-      {/* 1. Permission Request Floating Banner (if permission is 'default' and notifications exist or user hasn't chosen) */}
-      {notificationPermission === 'default' && (
+      {/* 1. Permission Request Floating Banner (if permission is 'default' and not dismissed) */}
+      {notificationPermission === 'default' && !isPermissionDismissed && (
         <div
+          onTouchStart={handleBannerTouchStart}
+          onTouchMove={handleBannerTouchMove}
+          onTouchEnd={handleBannerTouchEnd}
           style={{
             pointerEvents: 'auto',
             backgroundColor: 'rgba(15, 15, 18, 0.95)',
@@ -117,6 +169,10 @@ export const NotificationBanner: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             gap: '12px',
+            touchAction: 'pan-y',
+            transform: bannerSwipeX !== 0 ? `translateX(${bannerSwipeX}px)` : undefined,
+            opacity: bannerSwipeX !== 0 ? Math.max(0.25, 1 - Math.abs(bannerSwipeX) / 180) : 1,
+            transition: isBannerSwiping ? 'none' : 'transform 0.25s ease, opacity 0.25s ease',
             animation: 'bannerSlideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
           }}
         >
@@ -134,7 +190,7 @@ export const NotificationBanner: React.FC = () => {
               boxShadow: '0 4px 12px rgba(225, 29, 72, 0.35)',
             }}
           >
-            <Bell size={20} />
+            <BellIcon width={20} height={20} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#ffffff', letterSpacing: '-0.2px' }}>
@@ -157,6 +213,27 @@ export const NotificationBanner: React.FC = () => {
             }}
           >
             Enable
+          </button>
+          <button
+            onClick={handleDismissPermissionBanner}
+            aria-label="Cancel notifications prompt"
+            title="Dismiss"
+            style={{
+              color: '#94a3b8',
+              background: 'rgba(255, 255, 255, 0.06)',
+              border: 'none',
+              borderRadius: '50%',
+              width: '28px',
+              height: '28px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              flexShrink: 0,
+              transition: 'background 0.2s ease, color 0.2s ease',
+            }}
+          >
+            <Cross2Icon width={14} height={14} />
           </button>
         </div>
       )}
@@ -249,7 +326,7 @@ export const NotificationBanner: React.FC = () => {
                 }}
                 title="Dismiss"
               >
-                <X size={14} />
+                <Cross2Icon width={14} height={14} />
               </button>
             </div>
 
@@ -340,7 +417,7 @@ export const NotificationBanner: React.FC = () => {
                         marginBottom: notif.content ? '4px' : '0',
                       }}
                     >
-                      <ImageIcon size={14} />
+                      <ImageIcon width={14} height={14} />
                       <span>Sent you a photo</span>
                     </div>
                     {notif.content && (
@@ -369,7 +446,7 @@ export const NotificationBanner: React.FC = () => {
                       gap: '6px',
                     }}
                   >
-                    <Smile size={14} />
+                    <FaceIcon width={14} height={14} />
                     <span>Sent a sticker {notif.stickerName ? `• ${notif.stickerName}` : ''}</span>
                   </div>
                 ) : (
@@ -429,7 +506,7 @@ export const NotificationBanner: React.FC = () => {
                       justifyContent: 'center',
                     }}
                   >
-                    <ImageIcon size={10} color="#ffffff" />
+                    <ImageIcon width={10} height={10} color="#ffffff" />
                   </div>
                 </div>
               )}
@@ -457,7 +534,7 @@ export const NotificationBanner: React.FC = () => {
                 }}
               >
                 <span>{notif.type === 'friend_request' ? 'View request' : 'Open chat'}</span>
-                <ArrowRight size={13} />
+                <ArrowRightIcon width={13} height={13} />
               </div>
             </div>
 
@@ -511,7 +588,7 @@ export const NotificationBanner: React.FC = () => {
               justifyContent: 'center',
             }}
           >
-            <X size={15} />
+            <Cross2Icon width={15} height={15} />
           </button>
         </div>
       )}

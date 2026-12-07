@@ -3,42 +3,83 @@ import { query } from '../config/db.js';
 import { uploadFile } from '../config/supabase.js';
 import { DbSticker } from '../types/index.js';
 
-// Curated default high-quality sticker collection available to all users
+function buildMemeStickerSvg(
+  line1: string,
+  line2: string,
+  badge: string,
+  bgStart: string,
+  bgEnd: string,
+  accent: string
+): string {
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${bgStart}"/>
+      <stop offset="100%" stop-color="${bgEnd}"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="204" height="204" rx="34" fill="url(#g)" stroke="${accent}" stroke-width="5"/>
+  <rect x="26" y="24" width="168" height="28" rx="14" fill="rgba(0,0,0,0.35)"/>
+  <text x="110" y="43" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13" font-weight="700" fill="${accent}">${esc(badge)}</text>
+  <text x="110" y="108" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="24" font-weight="900" fill="#ffffff" stroke="rgba(0,0,0,0.45)" stroke-width="1.2">${esc(line1)}</text>
+  <text x="110" y="146" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="22" font-weight="900" fill="#fef08a" stroke="rgba(0,0,0,0.45)" stroke-width="1">${esc(line2)}</text>
+  <text x="110" y="186" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" font-weight="700" fill="rgba(255,255,255,0.75)">TALK CROSS MEMES</text>
+</svg>`;
+
+  return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
+}
+
+// Curated Indian Memes & Dialogues sticker pack available to all users (no emojis)
 const DEFAULT_STICKERS = [
   {
-    id: 'default-1',
-    name: 'Party Cat',
-    storage_url: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200&auto=format&fit=crop&q=80',
+    id: 'meme-kya-baat',
+    name: 'Kya Baat Hai!',
+    storage_url: buildMemeStickerSvg('KYA BAAT', 'HAI BHAI!', 'OP MOMENT', '#7f1d1d', '#be123c', '#fda4af'),
     is_default: true,
   },
   {
-    id: 'default-2',
-    name: 'Cool Shiba',
-    storage_url: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=200&auto=format&fit=crop&q=80',
+    id: 'meme-ashneer',
+    name: 'Bhai Kya Kar Raha Hai Tu',
+    storage_url: buildMemeStickerSvg('BHAI KYA KAR', 'RAHA HAI TU?', 'DOGLAPAN', '#312e81', '#1e1b4b', '#a5b4fc'),
     is_default: true,
   },
   {
-    id: 'default-3',
-    name: 'Sparkle Heart',
-    storage_url: 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=200&auto=format&fit=crop&q=80',
+    id: 'meme-baburao',
+    name: 'Paisa Hi Paisa Hoga',
+    storage_url: buildMemeStickerSvg('PAISA HI', 'PAISA HOGA!', 'BABU RAO', '#064e3b', '#047857', '#6ee7b7'),
     is_default: true,
   },
   {
-    id: 'default-4',
-    name: 'Fire Flame',
-    storage_url: 'https://images.unsplash.com/photo-1508873696983-2df5293cb32f?w=200&auto=format&fit=crop&q=80',
+    id: 'meme-seh-lenge',
+    name: 'Seh Lenge Thoda',
+    storage_url: buildMemeStickerSvg('SEH LENGE', 'THODA SA...', 'CONTROL', '#78350f', '#b45309', '#fde68a'),
     is_default: true,
   },
   {
-    id: 'default-5',
-    name: 'Coffee Mug',
-    storage_url: 'https://images.unsplash.com/photo-1517256064527-09c73fc73e38?w=200&auto=format&fit=crop&q=80',
+    id: 'meme-aayein',
+    name: 'Aayein?!',
+    storage_url: buildMemeStickerSvg('AAYEIN?!', 'BAIGAN!', 'CONFUSED', '#581c87', '#7e22ce', '#e9d5ff'),
     is_default: true,
   },
   {
-    id: 'default-6',
-    name: 'Peace Sign',
-    storage_url: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=200&auto=format&fit=crop&q=80',
+    id: 'meme-moye-moye',
+    name: 'Moye Moye',
+    storage_url: buildMemeStickerSvg('MOYE', 'MOYE', 'RIP PLAN', '#18181b', '#3f3f46', '#f43f5e'),
+    is_default: true,
+  },
+  {
+    id: 'meme-mirchi',
+    name: 'Mirchi Lagi?',
+    storage_url: buildMemeStickerSvg('MIRCHI', 'LAGI KYA?', 'ROASTED', '#991b1b', '#dc2626', '#fecaca'),
+    is_default: true,
+  },
+  {
+    id: 'meme-bawaal',
+    name: 'Bawaal Cheez Hai',
+    storage_url: buildMemeStickerSvg('BAWAAL', 'CHEEZ HAI!', 'FULL HYPE', '#0f172a', '#0369a1', '#7dd3fc'),
     is_default: true,
   },
 ];

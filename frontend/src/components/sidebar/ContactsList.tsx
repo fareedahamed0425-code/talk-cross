@@ -4,7 +4,7 @@ import { useSocket } from '../../context/SocketContext.js';
 import { api } from '../../services/api.js';
 import { formatLastSeen, getAvatarFallbackColor, getInitials } from '../../utils/format.js';
 import { EmptyState } from '../common/EmptyState.js';
-import { Users, Search, MessageSquare, Trash2 } from 'lucide-react';
+import { PersonIcon, MagnifyingGlassIcon, ChatBubbleIcon, TrashIcon } from '@radix-ui/react-icons';
 
 interface ContactsListProps {
   onOpenSearch: () => void;
@@ -53,7 +53,7 @@ export const ContactsList: React.FC<ContactsListProps> = ({ onOpenSearch, onOpen
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       {/* Search Filter */}
       <div className="sidebar-search-box">
-        <Search size={16} className="sidebar-search-icon" />
+        <MagnifyingGlassIcon width={16} height={16} className="sidebar-search-icon" />
         <input
           type="text"
           value={searchFilter}
@@ -94,7 +94,7 @@ export const ContactsList: React.FC<ContactsListProps> = ({ onOpenSearch, onOpen
             </div>
           ) : (
             <EmptyState
-              icon={<Users size={26} />}
+              icon={<PersonIcon width={26} height={26} />}
               title="No friends yet"
               description="Search for people by their @username to send a friend request."
               actionText="Search People"
@@ -157,7 +157,7 @@ export const ContactsList: React.FC<ContactsListProps> = ({ onOpenSearch, onOpen
                     }}
                     style={{ color: 'var(--primary)' }}
                   >
-                    <MessageSquare size={17} />
+                    <ChatBubbleIcon width={17} height={17} />
                   </button>
                   <button
                     className="icon-btn"
@@ -165,7 +165,7 @@ export const ContactsList: React.FC<ContactsListProps> = ({ onOpenSearch, onOpen
                     onClick={(e) => handleRemoveFriend(e, friend.id, friend.display_name)}
                     style={{ color: 'var(--text-muted)' }}
                   >
-                    <Trash2 size={16} />
+                    <TrashIcon width={16} height={16} />
                   </button>
                 </div>
               </div>

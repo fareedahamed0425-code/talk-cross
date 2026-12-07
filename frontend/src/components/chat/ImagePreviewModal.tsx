@@ -1,15 +1,15 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
-  X,
-  Download,
-  ArrowDown,
-  ZoomIn,
-  ZoomOut,
-  ChevronLeft,
-  ChevronRight,
-  Image as ImageIcon,
-  Check,
-} from 'lucide-react';
+  Cross2Icon,
+  DownloadIcon,
+  ArrowDownIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ImageIcon,
+  CheckIcon,
+} from '@radix-ui/react-icons';
 import { useModalBackHandler } from '../../utils/useModalBackHandler.js';
 import { formatMessageTime } from '../../utils/format.js';
 import { useSocket } from '../../context/SocketContext.js';
@@ -270,7 +270,7 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({
             whiteSpace: 'nowrap',
           }}
         >
-          <ArrowDown size={11} /> Swipe down to close
+          <ArrowDownIcon width={11} height={11} /> Swipe down to close
         </div>
 
         {/* 1. Modal Header Bar */}
@@ -300,7 +300,7 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({
                 flexShrink: 0,
               }}
             >
-              <ImageIcon size={15} />
+              <ImageIcon width={15} height={15} />
             </div>
             <div style={{ minWidth: 0 }}>
               <div
@@ -339,7 +339,7 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({
               }}
               title={scale === 1 ? 'Zoom in (1.5x)' : 'Reset zoom (1x)'}
             >
-              {scale === 1 ? <ZoomIn size={15} /> : <ZoomOut size={15} />}
+              {scale === 1 ? <ZoomInIcon width={15} height={15} /> : <ZoomOutIcon width={15} height={15} />}
             </button>
 
             {/* Save / Download */}
@@ -357,7 +357,7 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({
               }}
               title="Save image to device"
             >
-              {downloadSuccess ? <Check size={15} /> : <Download size={15} />}
+              {downloadSuccess ? <CheckIcon width={15} height={15} /> : <DownloadIcon width={15} height={15} />}
             </button>
 
             {/* Close */}
@@ -373,7 +373,7 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({
               }}
               title="Close (Esc)"
             >
-              <X size={17} />
+              <Cross2Icon width={17} height={17} />
             </button>
           </div>
         </div>
@@ -417,7 +417,7 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({
               }}
               title="Previous image"
             >
-              <ChevronLeft size={20} />
+              <ChevronLeftIcon width={20} height={20} />
             </button>
           )}
 
@@ -439,7 +439,7 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({
                 maxWidth: '380px',
               }}
             >
-              <ImageIcon size={40} style={{ opacity: 0.6 }} />
+              <ImageIcon width={40} height={40} style={{ opacity: 0.6 }} />
               <div style={{ fontWeight: 600, color: '#ffffff', fontSize: '15px' }}>Photo Unavailable</div>
               <div style={{ fontSize: '13px', lineHeight: 1.45, color: 'var(--text-muted)' }}>
                 This image was stored on a temporary server session and is no longer available.
@@ -490,7 +490,7 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({
               }}
               title="Next image"
             >
-              <ChevronRight size={20} />
+              <ChevronRightIcon width={20} height={20} />
             </button>
           )}
         </div>

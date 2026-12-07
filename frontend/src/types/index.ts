@@ -104,12 +104,32 @@ export interface ConversationMember {
   role?: string;
 }
 
+export const GROUP_CATEGORIES = [
+  'Anime',
+  'Book Reading',
+  'Manga',
+  'Coding',
+  'Gaming',
+  'Music',
+  'Movies & TV',
+  'Art & Design',
+  'Tech',
+  'General',
+] as const;
+
+export type GroupCategory = (typeof GROUP_CATEGORIES)[number] | string;
+
 export interface Conversation {
   id: string;
   is_group?: boolean;
   title?: string | null;
   group_image?: string | null;
   created_by?: string | null;
+  is_public?: boolean;
+  category?: GroupCategory;
+  description?: string | null;
+  my_role?: 'owner' | 'admin' | 'member' | string;
+  pending_requests_count?: number;
   members_count?: number;
   members?: ConversationMember[];
   created_at: string;
@@ -145,4 +165,46 @@ export interface Sticker {
   is_default?: boolean;
   user_id?: string;
   created_at?: string;
+}
+
+export interface PublicGroup {
+  id: string;
+  title: string;
+  group_image: string | null;
+  category: GroupCategory;
+  description: string | null;
+  created_by: string | null;
+  created_at: string;
+  members_count: number;
+  is_member: boolean;
+  join_request_status: 'none' | 'pending' | 'approved' | 'rejected';
+}
+
+export interface GroupJoinRequest {
+  id: string;
+  user_id: string;
+  status: 'pending' | 'approved' | 'rejected';
+  created_at: string;
+  username: string;
+  display_name: string;
+  profile_image: string | null;
+  bio: string | null;
+}
+
+export type WallpaperDeviceType = 'desktop' | 'tablet' | 'mobile';
+
+export interface WallpaperDeviceConfig {
+  posX: number; // 0 to 100 (%)
+  posY: number; // 0 to 100 (%)
+  scale: number; // 1 to 1.6 (zoom without distortion)
+  fit: 'cover' | 'contain';
+}
+
+export interface SyncedWallpaperPayload {
+  conversationId: string;
+  dataUrl: string;
+  overlayDim: number;
+  blur: number;
+  deviceSettings?: Partial<Record<WallpaperDeviceType, WallpaperDeviceConfig>>;
+  updatedAt: string;
 }

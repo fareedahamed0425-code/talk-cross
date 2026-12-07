@@ -1,14 +1,17 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  X,
-  UploadCloud,
-  Image as ImageIcon,
-  Check,
-  RotateCcw,
-  Sparkles,
-  Sliders,
-  AlertCircle,
-} from 'lucide-react';
+  UploadIcon,
+  ImageIcon,
+  CheckIcon,
+  RotateCounterClockwiseIcon,
+  MagicWandIcon,
+  MixerHorizontalIcon,
+  ExclamationTriangleIcon,
+  DesktopIcon,
+  LaptopIcon,
+  MobileIcon,
+  ArrowLeftIcon,
+} from '@radix-ui/react-icons';
 import {
   compressImageTo50KB,
   CompressionResult,
@@ -18,8 +21,11 @@ import {
   saveChatWallpaper,
   removeChatWallpaper,
   ChatWallpaper,
+  WallpaperDeviceType,
+  WallpaperDeviceConfig,
+  DEFAULT_DEVICE_CONFIG,
+  detectWallpaperDeviceType,
 } from '../../utils/chatWallpaperStorage.js';
-import { useModalBackHandler } from '../../utils/useModalBackHandler.js';
 
 interface ChatWallpaperModalProps {
   conversationId: string;
@@ -34,8 +40,6 @@ export const ChatWallpaperModal: React.FC<ChatWallpaperModalProps> = ({
   isOpen,
   onClose,
 }) => {
-  useModalBackHandler(isOpen, onClose, 'chat-wallpaper');
-
   const fileInputRef = useRef<HTMLInputElement>(null);
   const prevOpenRef = useRef<boolean>(false);
   const [existingWallpaper, setExistingWallpaper] = useState<ChatWallpaper | null>(null);
@@ -43,6 +47,12 @@ export const ChatWallpaperModal: React.FC<ChatWallpaperModalProps> = ({
   // Staged wallpaper state
   const [previewDataUrl, setPreviewDataUrl] = useState<string | null>(null);
   const [overlayDim, setOverlayDim] = useState<number>(0.65);
+  const [selectedDevice, setSelectedDevice] = useState<WallpaperDeviceType>(() => detectWallpaperDeviceType());
+  const [deviceSettings, setDeviceSettings] = useState<Record<WallpaperDeviceType, WallpaperDeviceConfig>>({
+    desktop: { ...DEFAULT_DEVICE_CONFIG },
+    tablet: { ...DEFAULT_DEVICE_CONFIG },
+    mobile: { ...DEFAULT_DEVICE_CONFIG },
+  });
   const [compressionResult, setCompressionResult] = useState<CompressionResult | null>(null);
   const [isCompressing, setIsCompressing] = useState<boolean>(false);
   const [isDragOver, setIsDragOver] = useState<boolean>(false);
@@ -58,9 +68,19 @@ export const ChatWallpaperModal: React.FC<ChatWallpaperModalProps> = ({
         if (current) {
           setPreviewDataUrl(current.dataUrl);
           setOverlayDim(current.overlayDim ?? 0.65);
+          setDeviceSettings({
+            desktop: { ...DEFAULT_DEVICE_CONFIG, ...(current.deviceSettings?.desktop || {}) },
+            tablet: { ...DEFAULT_DEVICE_CONFIG, ...(current.deviceSettings?.tablet || {}) },
+            mobile: { ...DEFAULT_DEVICE_CONFIG, ...(current.deviceSettings?.mobile || {}) },
+          });
         } else {
           setPreviewDataUrl(null);
           setOverlayDim(0.65);
+          setDeviceSettings({
+            desktop: { ...DEFAULT_DEVICE_CONFIG },
+            tablet: { ...DEFAULT_DEVICE_CONFIG },
+            mobile: { ...DEFAULT_DEVICE_CONFIG },
+          });
         }
       }
       setCompressionResult(null);
@@ -123,6 +143,24 @@ export const ChatWallpaperModal: React.FC<ChatWallpaperModalProps> = ({
     await processSelectedFile(file);
   };
 
+  const activeConfig = deviceSettings[selectedDevice];
+
+  const updateDeviceConfig = (patch: Partial<WallpaperDeviceConfig>) => {
+    setDeviceSettings((prev) => ({
+      ...prev,
+      [selectedDevice]: { ...prev[selectedDevice], ...patch },
+    }));
+  };
+
+  const applyFramingToAllDevices = () => {
+    const currentCfg = deviceSettings[selectedDevice];
+    setDeviceSettings({
+      desktop: { ...currentCfg },
+      tablet: { ...currentCfg },
+      mobile: { ...currentCfg },
+    });
+  };
+
   const handleApply = () => {
     if (!previewDataUrl || !conversationId) return;
 
@@ -131,6 +169,7 @@ export const ChatWallpaperModal: React.FC<ChatWallpaperModalProps> = ({
       dataUrl: previewDataUrl,
       overlayDim,
       blur: 0,
+      deviceSettings,
       updatedAt: new Date().toISOString(),
     });
 
@@ -155,78 +194,67 @@ export const ChatWallpaperModal: React.FC<ChatWallpaperModalProps> = ({
 
   return (
     <div
-      className="modal-backdrop"
-      onClick={onClose}
+      className="panel-morph-in"
       style={{
-        zIndex: 210,
-        backgroundColor: 'rgba(0, 0, 0, 0.82)',
-        backdropFilter: 'blur(10px)',
-        padding: '16px',
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        width: '100%',
+        backgroundColor: 'var(--bg-panel, #121217)',
+        position: 'relative',
+        zIndex: 2,
       }}
     >
+      {/* Inline Header */}
       <div
-        className="modal-card"
-        onClick={(e) => e.stopPropagation()}
         style={{
-          maxWidth: '520px',
-          backgroundColor: '#121217',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
-          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05)',
-          borderRadius: '16px',
-          overflow: 'hidden',
+          padding: '14px 18px',
+          borderBottom: '1px solid var(--border-subtle)',
           display: 'flex',
-          flexDirection: 'column',
-          maxHeight: '90vh',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          backgroundColor: 'rgba(255, 255, 255, 0.02)',
+          flexShrink: 0,
         }}
       >
-        {/* Header */}
-        <div
-          style={{
-            padding: '16px 20px',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            backgroundColor: 'rgba(255, 255, 255, 0.02)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div
-              style={{
-                width: '34px',
-                height: '34px',
-                borderRadius: '10px',
-                backgroundColor: 'rgba(225, 29, 72, 0.15)',
-                color: 'var(--burgundy-300, #fda4af)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <ImageIcon size={18} />
-            </div>
-            <div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: '#ffffff' }}>
-                Chat Wallpaper
-              </div>
-              <div style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.55)' }}>
-                Personalize background for {conversationTitle}
-              </div>
-            </div>
-          </div>
-
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <button
+            type="button"
             onClick={onClose}
             className="icon-btn"
-            style={{ width: '32px', height: '32px', borderRadius: '8px' }}
-            title="Close"
+            style={{ width: '34px', height: '34px', borderRadius: '8px' }}
+            title="Back to Chat"
+            aria-label="Back to Chat"
           >
-            <X size={18} />
+            <ArrowLeftIcon width={18} height={18} />
           </button>
+          <div
+            style={{
+              width: '32px',
+              height: '32px',
+              borderRadius: '10px',
+              backgroundColor: 'rgba(225, 29, 72, 0.15)',
+              color: 'var(--burgundy-300, #fda4af)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <ImageIcon width={17} height={17} />
+          </div>
+          <div>
+            <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              Chat Wallpaper
+            </div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+              {conversationTitle}
+            </div>
+          </div>
         </div>
+      </div>
 
-        {/* Scrollable Body */}
-        <div style={{ padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      {/* Scrollable Body */}
+      <div style={{ padding: '18px 20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px', flex: 1, maxWidth: '640px', width: '100%', margin: '0 auto' }}>
           {/* Explanation Banner */}
           <div
             style={{
@@ -239,7 +267,7 @@ export const ChatWallpaperModal: React.FC<ChatWallpaperModalProps> = ({
               alignItems: 'flex-start',
             }}
           >
-            <Sparkles size={18} style={{ color: 'var(--burgundy-300, #fda4af)', flexShrink: 0, marginTop: '2px' }} />
+            <MagicWandIcon width={18} height={18} style={{ color: 'var(--burgundy-300, #fda4af)', flexShrink: 0, marginTop: '2px' }} />
             <div style={{ fontSize: '12.5px', lineHeight: 1.45, color: 'rgba(255, 255, 255, 0.85)' }}>
               <strong>Custom Chat Background:</strong> Upload any image to set it as the background for this chat.
               Your image is automatically compressed down to <strong>~50KB</strong> to keep your chat instantaneous and smooth while keeping fine visual details intact!
@@ -313,7 +341,7 @@ export const ChatWallpaperModal: React.FC<ChatWallpaperModalProps> = ({
               </>
             ) : (
               <>
-                <UploadCloud size={28} color="var(--burgundy-300, #fda4af)" />
+                <UploadIcon width={28} height={28} color="var(--burgundy-300, #fda4af)" />
                 <span style={{ fontSize: '13.5px', fontWeight: 600 }}>
                   {previewDataUrl ? 'Choose Another Image' : 'Upload Image as Chat Background'}
                 </span>
@@ -339,7 +367,7 @@ export const ChatWallpaperModal: React.FC<ChatWallpaperModalProps> = ({
                 gap: '8px',
               }}
             >
-              <AlertCircle size={15} style={{ flexShrink: 0 }} />
+              <ExclamationTriangleIcon width={15} height={15} style={{ flexShrink: 0 }} />
               <span>{errorMsg}</span>
             </div>
           )}
@@ -360,7 +388,7 @@ export const ChatWallpaperModal: React.FC<ChatWallpaperModalProps> = ({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Check size={15} />
+                <CheckIcon width={15} height={15} />
                 <span>Compressed to <strong>{(compressionResult.compressedSizeBytes / 1024).toFixed(1)} KB</strong></span>
               </div>
               <span style={{ color: 'rgba(255, 255, 255, 0.65)', fontSize: '11.5px' }}>
@@ -372,65 +400,219 @@ export const ChatWallpaperModal: React.FC<ChatWallpaperModalProps> = ({
           {/* Live Preview of Messages over Wallpaper */}
           {previewDataUrl && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'rgba(255, 255, 255, 0.8)' }}>
-                  Live Chat Preview
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'rgba(255, 255, 255, 0.85)' }}>
+                  Device Preview (Synced Everywhere)
                 </span>
-                <span style={{ fontSize: '11.5px', color: 'rgba(255, 255, 255, 0.5)' }}>
-                  Dimming: {Math.round(overlayDim * 100)}%
-                </span>
+                <div style={{ display: 'flex', gap: '4px' }}>
+                  {(
+                    [
+                      { id: 'desktop', label: 'Desktop', icon: <DesktopIcon width={13} height={13} /> },
+                      { id: 'tablet', label: 'Tablet', icon: <LaptopIcon width={13} height={13} /> },
+                      { id: 'mobile', label: 'Mobile', icon: <MobileIcon width={13} height={13} /> },
+                    ] as const
+                  ).map((dev) => {
+                    const active = selectedDevice === dev.id;
+                    return (
+                      <button
+                        key={dev.id}
+                        type="button"
+                        onClick={() => setSelectedDevice(dev.id)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '4px 9px',
+                          borderRadius: '8px',
+                          fontSize: '11.5px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          border: active ? '1px solid rgba(225, 29, 72, 0.65)' : '1px solid rgba(255,255,255,0.1)',
+                          backgroundColor: active ? 'rgba(225, 29, 72, 0.2)' : 'rgba(255,255,255,0.04)',
+                          color: active ? '#ffffff' : 'rgba(255,255,255,0.65)',
+                        }}
+                      >
+                        {dev.icon}
+                        <span>{dev.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Sample Chat Screen Mockup */}
+              {/* Sample Chat Screen Mockup (Device-proportioned, no warping) */}
+              <div style={{ display: 'flex', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.28)', borderRadius: '12px', padding: '10px' }}>
+                <div
+                  style={{
+                    width: selectedDevice === 'mobile' ? '160px' : selectedDevice === 'tablet' ? '260px' : '100%',
+                    height: selectedDevice === 'mobile' ? '220px' : '180px',
+                    borderRadius: '12px',
+                    position: 'relative',
+                    overflow: 'hidden',
+                    border: '1px solid rgba(255, 255, 255, 0.18)',
+                    backgroundColor: '#0a0a0e',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    padding: '12px',
+                    gap: '8px',
+                    transition: 'width 0.2s ease, height 0.2s ease',
+                  }}
+                >
+                  <img
+                    src={previewDataUrl}
+                    alt="Wallpaper preview"
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      width: '100%',
+                      height: '100%',
+                      objectFit: activeConfig.fit,
+                      objectPosition: `${activeConfig.posX}% ${activeConfig.posY}%`,
+                      transform: `scale(${activeConfig.scale})`,
+                      transformOrigin: `${activeConfig.posX}% ${activeConfig.posY}%`,
+                      pointerEvents: 'none',
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      backgroundColor: `rgba(10, 10, 14, ${overlayDim})`,
+                      pointerEvents: 'none',
+                    }}
+                  />
+                  {/* Sample Received Message */}
+                  <div
+                    style={{
+                      position: 'relative',
+                      zIndex: 1,
+                      alignSelf: 'flex-start',
+                      maxWidth: '82%',
+                      backgroundColor: 'var(--bubble-recv, #1f1f28)',
+                      color: '#ffffff',
+                      padding: '6px 10px',
+                      borderRadius: '12px',
+                      borderBottomLeftRadius: '3px',
+                      fontSize: '11.5px',
+                      boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
+                    }}
+                  >
+                    Hey! How does this look on {selectedDevice}? ✨
+                  </div>
+
+                  {/* Sample Sent Message */}
+                  <div
+                    style={{
+                      position: 'relative',
+                      zIndex: 1,
+                      alignSelf: 'flex-end',
+                      maxWidth: '82%',
+                      backgroundColor: 'var(--bubble-sent, #881337)',
+                      color: '#ffffff',
+                      padding: '6px 10px',
+                      borderRadius: '12px',
+                      borderBottomRightRadius: '3px',
+                      fontSize: '11.5px',
+                      boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
+                    }}
+                  >
+                    Sharp, synced & zero warping! 🔥
+                  </div>
+                </div>
+              </div>
+
+              {/* Per-device Framing Controls */}
               <div
                 style={{
-                  height: '180px',
-                  borderRadius: '12px',
-                  position: 'relative',
-                  overflow: 'hidden',
-                  border: '1px solid rgba(255, 255, 255, 0.15)',
-                  backgroundImage: `linear-gradient(rgba(10, 10, 14, ${overlayDim}), rgba(10, 10, 14, ${overlayDim})), url("${previewDataUrl}")`,
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
                   display: 'flex',
                   flexDirection: 'column',
-                  justifyContent: 'center',
-                  padding: '14px',
                   gap: '8px',
+                  padding: '10px 12px',
+                  backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(255, 255, 255, 0.07)',
                 }}
               >
-                {/* Sample Received Message */}
-                <div
-                  style={{
-                    alignSelf: 'flex-start',
-                    maxWidth: '75%',
-                    backgroundColor: 'var(--bubble-recv, #1f1f28)',
-                    color: '#ffffff',
-                    padding: '6px 10px',
-                    borderRadius: '12px',
-                    borderBottomLeftRadius: '3px',
-                    fontSize: '12px',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
-                  }}
-                >
-                  Hey! How does the new chat background look? ✨
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11.5px' }}>
+                  <span style={{ color: 'rgba(255,255,255,0.8)', fontWeight: 600 }}>
+                    {selectedDevice.toUpperCase()} FRAMING (NO WARPING)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={applyFramingToAllDevices}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#fda4af',
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Apply to All Devices
+                  </button>
                 </div>
 
-                {/* Sample Sent Message */}
-                <div
-                  style={{
-                    alignSelf: 'flex-end',
-                    maxWidth: '75%',
-                    backgroundColor: 'var(--bubble-sent, #881337)',
-                    color: '#ffffff',
-                    padding: '6px 10px',
-                    borderRadius: '12px',
-                    borderBottomRightRadius: '3px',
-                    fontSize: '12px',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
-                  }}
-                >
-                  It looks sharp and crystal clear! 🔥
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  <label style={{ fontSize: '11px', color: 'rgba(255,255,255,0.65)' }}>
+                    Horizontal Focus ({activeConfig.posX}%)
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={activeConfig.posX}
+                      onChange={(e) => updateDeviceConfig({ posX: parseInt(e.target.value, 10) })}
+                      style={{ width: '100%', accentColor: 'var(--burgundy-primary, #e11d48)' }}
+                    />
+                  </label>
+                  <label style={{ fontSize: '11px', color: 'rgba(255,255,255,0.65)' }}>
+                    Vertical Focus ({activeConfig.posY}%)
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={activeConfig.posY}
+                      onChange={(e) => updateDeviceConfig({ posY: parseInt(e.target.value, 10) })}
+                      style={{ width: '100%', accentColor: 'var(--burgundy-primary, #e11d48)' }}
+                    />
+                  </label>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                  <label style={{ fontSize: '11px', color: 'rgba(255,255,255,0.65)', flex: 1 }}>
+                    Zoom ({activeConfig.scale.toFixed(2)}x)
+                    <input
+                      type="range"
+                      min="1"
+                      max="1.6"
+                      step="0.05"
+                      value={activeConfig.scale}
+                      onChange={(e) => updateDeviceConfig({ scale: parseFloat(e.target.value) })}
+                      style={{ width: '100%', accentColor: 'var(--burgundy-primary, #e11d48)' }}
+                    />
+                  </label>
+                  <div style={{ display: 'flex', gap: '4px' }}>
+                    {(['cover', 'contain'] as const).map((fitMode) => (
+                      <button
+                        key={fitMode}
+                        type="button"
+                        onClick={() => updateDeviceConfig({ fit: fitMode })}
+                        style={{
+                          padding: '4px 8px',
+                          borderRadius: '6px',
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          border: activeConfig.fit === fitMode ? '1px solid rgba(225, 29, 72, 0.65)' : '1px solid rgba(255,255,255,0.1)',
+                          backgroundColor: activeConfig.fit === fitMode ? 'rgba(225, 29, 72, 0.2)' : 'transparent',
+                          color: activeConfig.fit === fitMode ? '#ffffff' : 'rgba(255,255,255,0.65)',
+                        }}
+                      >
+                        {fitMode === 'cover' ? 'Fill' : 'Fit'}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -448,7 +630,7 @@ export const ChatWallpaperModal: React.FC<ChatWallpaperModalProps> = ({
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '5px', color: 'rgba(255, 255, 255, 0.8)' }}>
-                    <Sliders size={13} />
+                    <MixerHorizontalIcon width={13} height={13} />
                     <span>Background Dimming (Contrast)</span>
                   </span>
                   <span style={{ color: 'var(--burgundy-300)', fontWeight: 600 }}>
@@ -505,7 +687,7 @@ export const ChatWallpaperModal: React.FC<ChatWallpaperModalProps> = ({
               }}
               title="Remove custom background for this chat"
             >
-              <RotateCcw size={13} />
+              <RotateCounterClockwiseIcon width={13} height={13} />
               <span>Reset to Default</span>
             </button>
           ) : (
@@ -536,7 +718,7 @@ export const ChatWallpaperModal: React.FC<ChatWallpaperModalProps> = ({
             >
               {savedSuccess ? (
                 <>
-                  <Check size={14} />
+                  <CheckIcon width={14} height={14} />
                   <span>Applied!</span>
                 </>
               ) : (
@@ -545,7 +727,6 @@ export const ChatWallpaperModal: React.FC<ChatWallpaperModalProps> = ({
             </button>
           </div>
         </div>
-      </div>
     </div>
   );
 };

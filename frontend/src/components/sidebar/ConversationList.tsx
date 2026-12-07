@@ -9,19 +9,18 @@ import { MessageStatusTicks } from '../chat/MessageStatusTicks.js';
 import { CreateGroupModal } from '../chat/CreateGroupModal.js';
 import { EmptyState } from '../common/EmptyState.js';
 import {
-  MessageSquare,
-  Search,
+  ChatBubbleIcon,
+  MagnifyingGlassIcon,
   ImageIcon,
-  Smile,
-  Users,
-  Plus,
-  Eye,
-  EyeOff,
-  Image as ImageIcon2,
-  Bell,
-  BellOff,
-  MoreVertical,
-} from 'lucide-react';
+  FaceIcon,
+  PersonIcon,
+  PlusIcon,
+  EyeOpenIcon,
+  EyeClosedIcon,
+  BellIcon,
+  SpeakerOffIcon,
+  DotsVerticalIcon,
+} from '@radix-ui/react-icons';
 
 interface ConversationListProps {
   onOpenSearch: () => void;
@@ -102,11 +101,33 @@ export const ConversationList: React.FC<ConversationListProps> = ({ onOpenSearch
   });
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', position: 'relative' }}>
+    <div
+      style={{
+        position: 'relative',
+        flex: 1,
+        minHeight: 0,
+        width: '100%',
+        height: '100%',
+        overflow: 'hidden',
+      }}
+    >
+      {/* Left Slide Panel: Chat List */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          transform: showGroupModal ? 'translate3d(-100%, 0, 0)' : 'translate3d(0, 0, 0)',
+          transition: 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)',
+          willChange: 'transform',
+          pointerEvents: showGroupModal ? 'none' : 'auto',
+        }}
+      >
       {/* Header Search & Create Group Bar */}
       <div style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
         <div className="sidebar-search-box" style={{ flex: 1, padding: 0, border: 'none' }}>
-          <Search size={15} className="sidebar-search-icon" style={{ left: '10px' }} />
+          <MagnifyingGlassIcon width={15} height={15} className="sidebar-search-icon" style={{ left: '10px' }} />
           <input
             type="text"
             value={filterText}
@@ -131,15 +152,48 @@ export const ConversationList: React.FC<ConversationListProps> = ({ onOpenSearch
             flexShrink: 0,
           }}
         >
-          <Plus size={18} />
+          <PlusIcon width={18} height={18} />
         </button>
       </div>
 
       {/* List */}
       <div className="sidebar-content">
         {isLoadingConversations && conversations.length === 0 ? (
-          <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-            Loading conversations...
+          <div style={{ padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {Array.from({ length: 7 }).map((_, idx) => (
+              <div
+                key={`conv-skel-${idx}`}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  padding: '10px 12px',
+                  borderRadius: '12px',
+                  backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                }}
+              >
+                <div
+                  className="skeleton-shimmer"
+                  style={{ width: '44px', height: '44px', borderRadius: '50%', flexShrink: 0 }}
+                />
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                    <div
+                      className="skeleton-shimmer"
+                      style={{ height: '13px', width: idx % 2 === 0 ? '54%' : '68%', borderRadius: '6px' }}
+                    />
+                    <div
+                      className="skeleton-shimmer"
+                      style={{ height: '10px', width: '36px', borderRadius: '5px', flexShrink: 0 }}
+                    />
+                  </div>
+                  <div
+                    className="skeleton-shimmer"
+                    style={{ height: '11px', width: idx % 3 === 0 ? '82%' : '64%', borderRadius: '6px' }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         ) : filteredConversations.length === 0 ? (
           filterText ? (
@@ -148,7 +202,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({ onOpenSearch
             </div>
           ) : (
             <EmptyState
-              icon={<MessageSquare size={26} />}
+              icon={<ChatBubbleIcon width={26} height={26} />}
               title="No conversations yet"
               description="Find friends by @username or create a group to start messaging."
               actionText="Find People"
@@ -193,7 +247,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({ onOpenSearch
                           color: '#ffffff',
                         }}
                       >
-                        <Users size={20} />
+                        <PersonIcon width={20} height={20} />
                       </div>
                     )
                   ) : user.profile_image ? (
@@ -216,7 +270,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({ onOpenSearch
                       {displayName}
                     </span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      {isMuted && <BellOff size={12} color="var(--text-muted)" />}
+                      {isMuted && <SpeakerOffIcon width={12} height={12} color="var(--text-muted)" />}
                       <span className="conv-time">
                         {lastMsg ? formatConversationTime(lastMsg.created_at) : ''}
                       </span>
@@ -250,11 +304,11 @@ export const ConversationList: React.FC<ConversationListProps> = ({ onOpenSearch
                             })()}
                             {lastMsg.message_type === 'image' ? (
                               <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                <ImageIcon size={13} /> Photo
+                                <ImageIcon width={13} height={13} /> Photo
                               </span>
                             ) : lastMsg.message_type === 'sticker' ? (
                               <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                <Smile size={13} /> Sticker
+                                <FaceIcon width={13} height={13} /> Sticker
                               </span>
                             ) : (
                               <span className="conv-snippet-text">
@@ -287,7 +341,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({ onOpenSearch
                         style={{ width: '24px', height: '24px', color: 'var(--text-muted)' }}
                         title="Chat Options"
                       >
-                        <MoreVertical size={14} />
+                        <DotsVerticalIcon width={14} height={14} />
                       </button>
                     </div>
                   </div>
@@ -317,12 +371,12 @@ export const ConversationList: React.FC<ConversationListProps> = ({ onOpenSearch
           >
             {privacy.isNameBlurred(contextMenu.convId) ? (
               <>
-                <Eye size={15} color="var(--emerald)" />
+                <EyeOpenIcon width={15} height={15} color="var(--emerald)" />
                 <span>Unblur Name</span>
               </>
             ) : (
               <>
-                <EyeOff size={15} />
+                <EyeClosedIcon width={15} height={15} />
                 <span>Blur Name</span>
               </>
             )}
@@ -335,12 +389,12 @@ export const ConversationList: React.FC<ConversationListProps> = ({ onOpenSearch
           >
             {privacy.isAvatarBlurred(contextMenu.convId) ? (
               <>
-                <Eye size={15} color="var(--emerald)" />
+                <EyeOpenIcon width={15} height={15} color="var(--emerald)" />
                 <span>Unblur Avatar</span>
               </>
             ) : (
               <>
-                <ImageIcon2 size={15} />
+                <ImageIcon width={15} height={15} />
                 <span>Blur Image</span>
               </>
             )}
@@ -355,28 +409,44 @@ export const ConversationList: React.FC<ConversationListProps> = ({ onOpenSearch
           >
             {privacy.isChatMuted(contextMenu.convId) ? (
               <>
-                <Bell size={15} color="var(--emerald)" />
+                <BellIcon width={15} height={15} color="var(--emerald)" />
                 <span>Unmute Chat</span>
               </>
             ) : (
               <>
-                <BellOff size={15} color="var(--danger)" />
+                <SpeakerOffIcon width={15} height={15} color="var(--danger)" />
                 <span>Mute Chat</span>
               </>
             )}
           </button>
         </div>
       )}
+      </div>
 
-      {/* Group Creation Modal */}
-      <CreateGroupModal
-        isOpen={showGroupModal}
-        onClose={() => setShowGroupModal(false)}
-        onGroupCreated={(newConvId) => {
-          selectConversation(newConvId);
-          navigate(`/chat/${newConvId}`);
+      {/* Right Slide Panel: Create Group */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          transform: showGroupModal ? 'translate3d(0, 0, 0)' : 'translate3d(100%, 0, 0)',
+          transition: 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)',
+          willChange: 'transform',
+          pointerEvents: showGroupModal ? 'auto' : 'none',
         }}
-      />
+      >
+        <CreateGroupModal
+          isOpen={showGroupModal}
+          onClose={() => setShowGroupModal(false)}
+          onGroupCreated={(newConvId) => {
+            setShowGroupModal(false);
+            selectConversation(newConvId);
+            navigate(`/chat/${newConvId}`);
+          }}
+        />
+      </div>
     </div>
   );
 };

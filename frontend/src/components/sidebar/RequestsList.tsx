@@ -5,7 +5,7 @@ import { api } from '../../services/api.js';
 import { FriendRequest } from '../../types/index.js';
 import { getAvatarFallbackColor, getInitials } from '../../utils/format.js';
 import { EmptyState } from '../common/EmptyState.js';
-import { UserCheck, Check, X, Clock } from 'lucide-react';
+import { AvatarIcon, CheckIcon, Cross2Icon, ClockIcon } from '@radix-ui/react-icons';
 import confetti from 'canvas-confetti';
 
 interface RequestsListProps {
@@ -118,7 +118,7 @@ export const RequestsList: React.FC<RequestsListProps> = ({ onOpenSearch, onOpen
           </div>
         ) : currentList.length === 0 ? (
           <EmptyState
-            icon={<UserCheck size={26} />}
+            icon={<AvatarIcon width={26} height={26} />}
             title={tab === 'received' ? 'No incoming requests' : 'No sent requests'}
             description={
               tab === 'received'
@@ -178,7 +178,7 @@ export const RequestsList: React.FC<RequestsListProps> = ({ onOpenSearch, onOpen
                     disabled={processingId === req.id}
                     style={{ padding: '6px 12px', fontSize: '12px', display: 'flex', gap: '4px' }}
                   >
-                    <Check size={14} /> Accept
+                    <CheckIcon width={14} height={14} /> Accept
                   </button>
                   <button
                     className="btn-secondary"
@@ -186,13 +186,13 @@ export const RequestsList: React.FC<RequestsListProps> = ({ onOpenSearch, onOpen
                     disabled={processingId === req.id}
                     style={{ padding: '6px 10px', fontSize: '12px' }}
                   >
-                    <X size={14} />
+                    <Cross2Icon width={14} height={14} />
                   </button>
                 </div>
               ) : (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <Clock size={13} /> Pending
+                    <ClockIcon width={13} height={13} /> Pending
                   </span>
                   <button
                     className="btn-secondary"

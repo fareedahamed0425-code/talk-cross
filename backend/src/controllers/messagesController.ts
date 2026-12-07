@@ -66,7 +66,7 @@ export async function getConversationMessages(req: Request, res: Response): Prom
         rm.media_url AS reply_media_url,
         ru.display_name AS reply_sender_name,
         -- Sticker Info
-        st.storage_url AS sticker_url,
+        COALESCE(st.storage_url, m.media_url) AS sticker_url,
         st.name AS sticker_name,
         -- Read by info
         EXISTS (

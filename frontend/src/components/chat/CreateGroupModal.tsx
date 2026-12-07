@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api.js';
 import { useChat } from '../../context/ChatContext.js';
 import { useSocket } from '../../context/SocketContext.js';
-import { Friend } from '../../types/index.js';
+import { Friend, GROUP_CATEGORIES } from '../../types/index.js';
 import { getAvatarFallbackColor, getInitials } from '../../utils/format.js';
-import { Users, X, Search, Check, Camera } from 'lucide-react';
+import { compressImageTo50KB } from '../../utils/imageCompressor.js';
+import { PersonIcon, MagnifyingGlassIcon, CheckIcon, CameraIcon, GlobeIcon, LockClosedIcon, ArrowLeftIcon } from '@radix-ui/react-icons';
 import confetti from 'canvas-confetti';
-import { useModalBackHandler } from '../../utils/useModalBackHandler.js';
 
 interface CreateGroupModalProps {
   isOpen: boolean;
@@ -19,12 +19,13 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
   onClose,
   onGroupCreated,
 }) => {
-  useModalBackHandler(isOpen, onClose, 'create-group');
-
   const { refreshConversations } = useChat();
   const { showToast } = useSocket();
 
   const [title, setTitle] = useState<string>('');
+  const [isPublic, setIsPublic] = useState<boolean>(false);
+  const [category, setCategory] = useState<string>('General');
+  const [description, setDescription] = useState<string>('');
   const [friends, setFriends] = useState<Friend[]>([]);
   const [selectedFriendIds, setSelectedFriendIds] = useState<Set<string>>(new Set());
   const [searchFilter, setSearchFilter] = useState<string>('');
@@ -37,12 +38,17 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) {
-      setTitle('');
-      setSelectedFriendIds(new Set());
-      setSearchFilter('');
-      setGroupImageFile(null);
-      setGroupImagePreview(null);
-      return;
+      const resetTimer = setTimeout(() => {
+        setTitle('');
+        setIsPublic(false);
+        setCategory('General');
+        setDescription('');
+        setSelectedFriendIds(new Set());
+        setSearchFilter('');
+        setGroupImageFile(null);
+        setGroupImagePreview(null);
+      }, 300);
+      return () => clearTimeout(resetTimer);
     }
 
     const fetchFriends = async () => {
@@ -59,8 +65,6 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
 
     fetchFriends();
   }, [isOpen]);
-
-  if (!isOpen) return null;
 
   const toggleFriend = (id: string) => {
     setSelectedFriendIds((prev) => {
@@ -92,8 +96,8 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
       return;
     }
 
-    if (selectedFriendIds.size === 0) {
-      showToast('Please select at least 1 friend to add to the group', 'warning');
+    if (!isPublic && selectedFriendIds.size === 0) {
+      showToast('Please select at least 1 friend for a private group', 'warning');
       return;
     }
 
@@ -102,21 +106,29 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
 
       let uploadedImageUrl: string | null = null;
       if (groupImageFile) {
-        const uploadRes = await api.uploadMedia(groupImageFile);
-        uploadedImageUrl = uploadRes.url;
+        try {
+          const uploadRes = await api.uploadMedia(groupImageFile);
+          uploadedImageUrl = uploadRes.url;
+        } catch (uploadErr) {
+          console.warn('Group avatar upload failed, falling back to compressed image:', uploadErr);
+          const compressed = await compressImageTo50KB(groupImageFile);
+          uploadedImageUrl = compressed.dataUrl;
+        }
       }
 
       const res = await api.createGroupConversation({
         title: trimmedTitle,
         memberIds: Array.from(selectedFriendIds),
         groupImage: uploadedImageUrl,
+        isPublic,
+        category,
+        description: description.trim() || null,
       });
 
       confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 } });
       showToast(`Group "${trimmedTitle}" created!`, 'success');
       await refreshConversations();
       onGroupCreated(res.conversationId);
-      onClose();
     } catch (err: any) {
       showToast(err.message || 'Failed to create group', 'warning');
     } finally {
@@ -131,34 +143,66 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
   });
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '440px' }}>
-        {/* Header */}
-        <div className="modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <div
-              style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '8px',
-                backgroundColor: 'rgba(159, 18, 57, 0.2)',
-                color: 'var(--burgundy-400)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Users size={18} />
-            </div>
-            <h3 style={{ fontSize: '17px', fontWeight: 600 }}>Create New Group</h3>
-          </div>
-          <button onClick={onClose} className="icon-btn" style={{ width: '32px', height: '32px' }}>
-            <X size={18} />
-          </button>
+    <div
+      aria-hidden={!isOpen}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        backgroundColor: 'transparent',
+        pointerEvents: isOpen ? 'auto' : 'none',
+      }}
+    >
+      {/* Inline Header */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+          padding: '12px 14px',
+          borderBottom: '1px solid var(--border-subtle)',
+          flexShrink: 0,
+        }}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          className="icon-btn"
+          style={{ width: '32px', height: '32px' }}
+          title="Back to Chats"
+          aria-label="Back to Chats"
+        >
+          <ArrowLeftIcon width={18} height={18} />
+        </button>
+        <div
+          style={{
+            width: '28px',
+            height: '28px',
+            borderRadius: '8px',
+            backgroundColor: 'rgba(159, 18, 57, 0.2)',
+            color: 'var(--burgundy-400)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <PersonIcon width={15} height={15} />
         </div>
+        <h3 style={{ fontSize: '15.5px', fontWeight: 600 }}>New Group</h3>
+      </div>
 
-        {/* Body */}
-        <form onSubmit={handleCreateGroup} className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      {/* Scrollable Body */}
+      <form
+        onSubmit={handleCreateGroup}
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '14px',
+          padding: '14px',
+          overflowY: 'auto',
+          flex: 1,
+        }}
+      >
           {/* Group Picture & Name Row */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
             {/* Group Avatar Upload */}
@@ -182,7 +226,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
               {groupImagePreview ? (
                 <img src={groupImagePreview} alt="Group Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : (
-                <Camera size={20} color="var(--text-muted)" />
+                <CameraIcon width={20} height={20} color="var(--text-muted)" />
               )}
               <input type="file" accept="image/*" onChange={handleImageChange} style={{ display: 'none' }} />
             </label>
@@ -198,10 +242,103 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                 required
                 className="input-field"
                 style={{ width: '100%', padding: '10px 14px', fontSize: '14px' }}
-                autoFocus
               />
             </div>
           </div>
+
+          {/* Group Privacy (Private vs Public) */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={() => setIsPublic(false)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                padding: '9px 10px',
+                borderRadius: '10px',
+                border: !isPublic ? '1.5px solid var(--burgundy-vibrant)' : '1px solid var(--border-subtle)',
+                backgroundColor: !isPublic ? 'rgba(225, 29, 72, 0.14)' : 'var(--bg-panel-secondary)',
+                color: !isPublic ? 'var(--text-primary)' : 'var(--text-secondary)',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <LockClosedIcon width={14} height={14} />
+              <span>Private Group</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsPublic(true)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                padding: '9px 10px',
+                borderRadius: '10px',
+                border: isPublic ? '1.5px solid var(--burgundy-vibrant)' : '1px solid var(--border-subtle)',
+                backgroundColor: isPublic ? 'rgba(225, 29, 72, 0.14)' : 'var(--bg-panel-secondary)',
+                color: isPublic ? 'var(--text-primary)' : 'var(--text-secondary)',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <GlobeIcon width={14} height={14} />
+              <span>Public Group</span>
+            </button>
+          </div>
+          <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '-6px' }}>
+            {isPublic
+              ? 'Listed publicly in Discover Groups. New members require your admin approval.'
+              : 'Invite-only group between you and selected friends.'}
+          </div>
+
+          {/* Category & Description */}
+          <div>
+            <div style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '6px' }}>
+              CATEGORY
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+              {GROUP_CATEGORIES.map((cat) => {
+                const active = category === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategory(cat)}
+                    style={{
+                      padding: '5px 10px',
+                      borderRadius: '9999px',
+                      fontSize: '11.5px',
+                      fontWeight: 600,
+                      border: active ? '1px solid var(--burgundy-vibrant)' : '1px solid var(--border-subtle)',
+                      backgroundColor: active ? 'var(--burgundy-vibrant)' : 'var(--bg-panel-secondary)',
+                      color: active ? '#ffffff' : 'var(--text-secondary)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {isPublic && (
+            <input
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Short description for people discovering this group..."
+              maxLength={200}
+              className="input-field"
+              style={{ width: '100%', padding: '9px 12px', fontSize: '13px' }}
+            />
+          )}
 
           {/* Member Selection Section */}
           <div>
@@ -213,7 +350,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
 
             {/* Filter */}
             <div className="sidebar-search-box" style={{ padding: '0 0 10px 0', border: 'none' }}>
-              <Search size={15} className="sidebar-search-icon" style={{ left: '12px' }} />
+              <MagnifyingGlassIcon width={15} height={15} className="sidebar-search-icon" style={{ left: '12px' }} />
               <input
                 type="text"
                 value={searchFilter}
@@ -309,7 +446,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                           transition: 'all 0.15s ease',
                         }}
                       >
-                        {isSelected && <Check size={13} color="white" />}
+                        {isSelected && <CheckIcon width={13} height={13} color="white" />}
                       </div>
                     </div>
                   );
@@ -319,20 +456,29 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
           </div>
 
           {/* Action Buttons */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '4px' }}>
-            <button type="button" onClick={onClose} className="btn-secondary" disabled={isSubmitting}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: 'auto', paddingTop: '8px', flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onClose();
+              }}
+              className="btn-secondary"
+              disabled={isSubmitting}
+              style={{ cursor: 'pointer', position: 'relative', zIndex: 2 }}
+            >
               Cancel
             </button>
             <button
               type="submit"
               className="btn-primary"
-              disabled={isSubmitting || !title.trim() || selectedFriendIds.size === 0}
+              disabled={isSubmitting}
             >
-              {isSubmitting ? 'Creating Group...' : 'Create Group'}
+              {isSubmitting ? 'Creating...' : 'Create Group'}
             </button>
           </div>
         </form>
-      </div>
     </div>
   );
 };

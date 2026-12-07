@@ -3,11 +3,11 @@ import { useAuth } from '../../context/AuthContext.js';
 import { useSocket } from '../../context/SocketContext.js';
 import { api } from '../../services/api.js';
 import { getAvatarFallbackColor, getInitials } from '../../utils/format.js';
-import { AtSign, Camera, LogOut, Check, X, Bell, BellRing, Image as ImageIcon, MessageSquare, CheckCircle, AlertCircle } from 'lucide-react';
+import { IdCardIcon, CameraIcon, ExitIcon, CheckIcon, Cross2Icon, BellIcon, CheckCircledIcon, ExclamationTriangleIcon } from '@radix-ui/react-icons';
 
 export const ProfilePanel: React.FC = () => {
   const { user, stats, updateUserProfile, signOut, refreshProfile } = useAuth();
-  const { showToast, notificationPermission, requestNotificationPermission, sendTestNotification } = useSocket();
+  const { showToast, notificationPermission, requestNotificationPermission } = useSocket();
 
   const [displayName, setDisplayName] = useState<string>('');
   const [username, setUsername] = useState<string>('');
@@ -132,7 +132,7 @@ export const ProfilePanel: React.FC = () => {
           className="btn-secondary"
           style={{ display: 'flex', gap: '6px', fontSize: '12.5px', color: 'var(--danger)' }}
         >
-          <LogOut size={15} /> Sign Out
+          <ExitIcon width={15} height={15} /> Sign Out
         </button>
       </div>
 
@@ -189,7 +189,7 @@ export const ProfilePanel: React.FC = () => {
                   color: 'white',
                 }}
               >
-                <Camera size={22} />
+                <CameraIcon width={22} height={22} />
               </div>
             </div>
             <input
@@ -267,7 +267,7 @@ export const ProfilePanel: React.FC = () => {
               </label>
               <div style={{ position: 'relative' }}>
                 <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}>
-                  <AtSign size={16} />
+                  <IdCardIcon width={16} height={16} />
                 </span>
                 <input
                   type="text"
@@ -279,8 +279,8 @@ export const ProfilePanel: React.FC = () => {
                 />
                 <div style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)' }}>
                   {isCheckingUsername && <div style={{ width: '12px', height: '12px', border: '2px solid var(--text-muted)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />}
-                  {!isCheckingUsername && isUsernameAvailable === true && <Check size={16} color="var(--emerald)" />}
-                  {!isCheckingUsername && isUsernameAvailable === false && <X size={16} color="var(--danger)" />}
+                  {!isCheckingUsername && isUsernameAvailable === true && <CheckIcon width={16} height={16} color="var(--emerald)" />}
+                  {!isCheckingUsername && isUsernameAvailable === false && <Cross2Icon width={16} height={16} color="var(--danger)" />}
                 </div>
               </div>
               {usernameError && (
@@ -344,7 +344,7 @@ export const ProfilePanel: React.FC = () => {
                   color: 'white',
                 }}
               >
-                <BellRing size={16} />
+                <BellIcon width={16} height={16} />
               </div>
               <div>
                 <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
@@ -382,11 +382,11 @@ export const ProfilePanel: React.FC = () => {
             >
               {notificationPermission === 'granted' ? (
                 <>
-                  <CheckCircle size={12} /> Enabled
+                  <CheckCircledIcon width={12} height={12} /> Enabled
                 </>
               ) : notificationPermission === 'denied' ? (
                 <>
-                  <AlertCircle size={12} /> Blocked
+                  <ExclamationTriangleIcon width={12} height={12} /> Blocked
                 </>
               ) : (
                 'Not Enabled'
@@ -408,7 +408,7 @@ export const ProfilePanel: React.FC = () => {
                 marginBottom: '14px',
               }}
             >
-              <Bell size={14} /> Enable Push Notifications
+              <BellIcon width={14} height={14} /> Enable Push Notifications
             </button>
           )}
 
@@ -416,50 +416,6 @@ export const ProfilePanel: React.FC = () => {
           <div style={{ marginTop: '12px' }}>
             <div style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '8px' }}>
               Test Notification Previews:
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-              <button
-                type="button"
-                onClick={() => sendTestNotification('image')}
-                style={{
-                  padding: '9px 10px',
-                  borderRadius: 'var(--radius-sm)',
-                  backgroundColor: 'var(--bg-hover)',
-                  border: '1px solid var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                  fontSize: '12px',
-                  fontWeight: 500,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  cursor: 'pointer',
-                  transition: 'background 0.2s',
-                }}
-              >
-                <ImageIcon size={14} color="#f43f5e" /> Test Photo
-              </button>
-              <button
-                type="button"
-                onClick={() => sendTestNotification('message')}
-                style={{
-                  padding: '9px 10px',
-                  borderRadius: 'var(--radius-sm)',
-                  backgroundColor: 'var(--bg-hover)',
-                  border: '1px solid var(--border-subtle)',
-                  color: 'var(--text-primary)',
-                  fontSize: '12px',
-                  fontWeight: 500,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  cursor: 'pointer',
-                  transition: 'background 0.2s',
-                }}
-              >
-                <MessageSquare size={14} color="#38bdf8" /> Test Message
-              </button>
             </div>
           </div>
         </div>

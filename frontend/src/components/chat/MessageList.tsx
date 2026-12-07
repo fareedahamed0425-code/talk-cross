@@ -3,7 +3,7 @@ import { useChat } from '../../context/ChatContext.js';
 import { formatDateDivider } from '../../utils/format.js';
 import { MessageBubble } from './MessageBubble.js';
 import { useChatWallpaper } from '../../utils/chatWallpaperStorage.js';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDownIcon } from '@radix-ui/react-icons';
 
 interface MessageListProps {
   onOpenImage: (url: string) => void;
@@ -16,12 +16,12 @@ export const MessageList: React.FC<MessageListProps> = ({ onOpenImage }) => {
   const bottomRef = useRef<HTMLDivElement>(null);
   const [showScrollBottom, setShowScrollBottom] = useState<boolean>(false);
 
-  // Auto-scroll to bottom on initial message load or new message
+  // Auto-scroll to bottom on initial message load or new message (instant on chat switch to prevent shake)
   useEffect(() => {
     if (bottomRef.current) {
-      bottomRef.current.scrollIntoView({ behavior: 'smooth' });
+      bottomRef.current.scrollIntoView({ behavior: 'auto' });
     }
-  }, [messages.length]);
+  }, [activeConversation?.id, messages.length]);
 
   const handleScroll = () => {
     if (!containerRef.current) return;
@@ -103,7 +103,36 @@ export const MessageList: React.FC<MessageListProps> = ({ onOpenImage }) => {
         )}
 
         {/* Messages */}
-        {messages.length === 0 && !isLoadingMessages ? (
+        {isLoadingMessages && messages.length === 0 ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', padding: '18px 16px' }}>
+            {[
+              { sent: false, width: '58%', height: '44px' },
+              { sent: true, width: '46%', height: '38px' },
+              { sent: false, width: '68%', height: '54px' },
+              { sent: true, width: '52%', height: '42px' },
+              { sent: false, width: '40%', height: '36px' },
+              { sent: true, width: '62%', height: '48px' },
+            ].map((item, idx) => (
+              <div
+                key={`msg-skel-${idx}`}
+                style={{
+                  display: 'flex',
+                  justifyContent: item.sent ? 'flex-end' : 'flex-start',
+                }}
+              >
+                <div
+                  className="skeleton-shimmer"
+                  style={{
+                    width: item.width,
+                    maxWidth: '340px',
+                    height: item.height,
+                    borderRadius: item.sent ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        ) : messages.length === 0 ? (
           <div
             style={{
               flex: 1,
@@ -161,7 +190,7 @@ export const MessageList: React.FC<MessageListProps> = ({ onOpenImage }) => {
           }}
           title="Scroll to bottom"
         >
-          <ChevronDown size={20} />
+          <ChevronDownIcon width={20} height={20} />
         </button>
       )}
     </div>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSocket } from '../../context/SocketContext.js';
-import { X, CheckCircle, Info, AlertTriangle } from 'lucide-react';
+import { Cross2Icon, CheckCircledIcon, InfoCircledIcon, ExclamationTriangleIcon } from '@radix-ui/react-icons';
 
 export const Toast: React.FC = () => {
   const { toast, clearToast } = useSocket();
@@ -8,9 +8,9 @@ export const Toast: React.FC = () => {
   if (!toast) return null;
 
   const icon = {
-    success: <CheckCircle size={18} color="#10b981" />,
-    warning: <AlertTriangle size={18} color="#f59e0b" />,
-    info: <Info size={18} color="#06b6d4" />,
+    success: <CheckCircledIcon width={18} height={18} color="#10b981" />,
+    warning: <ExclamationTriangleIcon width={18} height={18} color="#f59e0b" />,
+    info: <InfoCircledIcon width={18} height={18} color="#06b6d4" />,
   }[toast.type || 'info'];
 
   return (
@@ -44,7 +44,7 @@ export const Toast: React.FC = () => {
           cursor: 'pointer',
         }}
       >
-        <X size={15} />
+        <Cross2Icon width={15} height={15} />
       </button>
       <style>{`
         @keyframes toastSlideIn {

@@ -11,18 +11,18 @@ import { StickersStudio } from './StickersStudio.js';
 import { ProfilePanel } from './ProfilePanel.js';
 import { getAvatarFallbackColor, getInitials } from '../../utils/format.js';
 import {
-  MessageSquare,
-  Users,
-  UserPlus,
-  Search,
-  Smile,
-  User,
-  Sun,
-  Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
-  MonitorDown,
-} from 'lucide-react';
+  ChatBubbleIcon,
+  AvatarIcon,
+  PlusCircledIcon,
+  MagnifyingGlassIcon,
+  FaceIcon,
+  PersonIcon,
+  SunIcon,
+  MoonIcon,
+  PinLeftIcon,
+  PinRightIcon,
+  DesktopIcon,
+} from '@radix-ui/react-icons';
 
 export type SidebarTab = 'chats' | 'contacts' | 'requests' | 'search' | 'stickers' | 'profile';
 
@@ -78,7 +78,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             if (isCollapsed) onToggleCollapse();
           }}
         >
-          <MessageSquare size={22} />
+          <ChatBubbleIcon width={22} height={22} />
         </div>
 
         {/* Navigation Items */}
@@ -92,7 +92,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title="Conversations"
             aria-label="Conversations"
           >
-            <MessageSquare size={21} />
+            <ChatBubbleIcon width={21} height={21} />
             <span className="nav-item-label">Chats</span>
             {totalUnread > 0 && <span className="nav-badge">{totalUnread}</span>}
           </button>
@@ -106,7 +106,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title="Contacts"
             aria-label="Contacts"
           >
-            <Users size={21} />
+            <AvatarIcon width={21} height={21} />
             <span className="nav-item-label">Contacts</span>
           </button>
 
@@ -119,7 +119,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title="Friend Requests"
             aria-label="Friend Requests"
           >
-            <UserPlus size={21} />
+            <PlusCircledIcon width={21} height={21} />
             <span className="nav-item-label">Requests</span>
             {receivedRequestsCount > 0 && <span className="nav-badge">{receivedRequestsCount}</span>}
           </button>
@@ -133,7 +133,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title="Find People"
             aria-label="Search"
           >
-            <Search size={21} />
+            <MagnifyingGlassIcon width={21} height={21} />
             <span className="nav-item-label">Search</span>
           </button>
 
@@ -146,7 +146,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title="Sticker Studio"
             aria-label="Stickers"
           >
-            <Smile size={21} />
+            <FaceIcon width={21} height={21} />
             <span className="nav-item-label">Stickers</span>
           </button>
 
@@ -159,7 +159,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title="My Profile"
             aria-label="Profile"
           >
-            <User size={21} />
+            <PersonIcon width={21} height={21} />
             <span className="nav-item-label">Profile</span>
           </button>
         </div>
@@ -180,7 +180,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title="Install Talk Cross App"
             style={{ color: 'var(--burgundy-vibrant)' }}
           >
-            <MonitorDown size={20} />
+            <DesktopIcon width={20} height={20} />
           </button>
 
           {/* Collapse Sidebar Toggle */}
@@ -190,7 +190,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
             style={{ color: 'var(--text-muted)' }}
           >
-            {isCollapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
+            {isCollapsed ? <PinRightIcon width={20} height={20} /> : <PinLeftIcon width={20} height={20} />}
           </button>
 
           {/* Light / Dark Mode Toggle */}
@@ -199,7 +199,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={toggleTheme}
             title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
           >
-            {theme === 'dark' ? <Sun size={20} color="#f59e0b" /> : <Moon size={20} color="var(--burgundy-primary)" />}
+            {theme === 'dark' ? <SunIcon width={20} height={20} color="#f59e0b" /> : <MoonIcon width={20} height={20} color="var(--burgundy-primary)" />}
           </button>
 
           {/* User Profile Avatar */}
@@ -253,7 +253,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 title="Toggle Theme"
                 style={{ width: '34px', height: '34px' }}
               >
-                {theme === 'dark' ? <Sun size={17} color="#f59e0b" /> : <Moon size={17} color="var(--burgundy-primary)" />}
+                {theme === 'dark' ? <SunIcon width={17} height={17} color="#f59e0b" /> : <MoonIcon width={17} height={17} color="var(--burgundy-primary)" />}
               </button>
 
               {/* Desktop collapse button */}
@@ -263,17 +263,47 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 title="Collapse"
                 style={{ width: '32px', height: '32px' }}
               >
-                <PanelLeftClose size={18} />
+                <PinLeftIcon width={18} height={18} />
               </button>
             </div>
           </div>
 
-          {activeTab === 'chats' && <ConversationList onOpenSearch={() => setActiveTab('search')} />}
-          {activeTab === 'contacts' && <ContactsList onOpenSearch={() => setActiveTab('search')} onOpenChat={onOpenChat} />}
-          {activeTab === 'requests' && <RequestsList onOpenSearch={() => setActiveTab('search')} onOpenChat={onOpenChat} />}
-          {activeTab === 'search' && <SearchPanel onOpenChat={onOpenChat} />}
-          {activeTab === 'stickers' && <StickersStudio />}
-          {activeTab === 'profile' && <ProfilePanel />}
+          <div
+            className="chat-morph-in"
+            style={{
+              display: activeTab === 'chats' ? 'flex' : 'none',
+              flex: 1,
+              minHeight: 0,
+              flexDirection: 'column',
+            }}
+          >
+            <ConversationList onOpenSearch={() => setActiveTab('search')} />
+          </div>
+          {activeTab === 'contacts' && (
+            <div key="contacts" className="chat-morph-in" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+              <ContactsList onOpenSearch={() => setActiveTab('search')} onOpenChat={onOpenChat} />
+            </div>
+          )}
+          {activeTab === 'requests' && (
+            <div key="requests" className="chat-morph-in" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+              <RequestsList onOpenSearch={() => setActiveTab('search')} onOpenChat={onOpenChat} />
+            </div>
+          )}
+          {activeTab === 'search' && (
+            <div key="search" className="chat-morph-in" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+              <SearchPanel onOpenChat={onOpenChat} />
+            </div>
+          )}
+          {activeTab === 'stickers' && (
+            <div key="stickers" className="chat-morph-in" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+              <StickersStudio />
+            </div>
+          )}
+          {activeTab === 'profile' && (
+            <div key="profile" className="chat-morph-in" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+              <ProfilePanel />
+            </div>
+          )}
         </aside>
       </div>
     </>

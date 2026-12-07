@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext.js';
 import { api } from '../../services/api.js';
-import { AtSign, Check, X, AlertCircle } from 'lucide-react';
+import { IdCardIcon, CheckIcon, Cross2Icon, ExclamationTriangleIcon } from '@radix-ui/react-icons';
 
 export const UsernameModal: React.FC = () => {
   const { user, isNewUserModalOpen, closeNewUserModal, updateUserProfile } = useAuth();
@@ -100,7 +100,7 @@ export const UsernameModal: React.FC = () => {
                 color: 'var(--text-muted)',
               }}
             >
-              <AtSign size={18} />
+              <IdCardIcon width={18} height={18} />
             </span>
             <input
               type="text"
@@ -135,8 +135,8 @@ export const UsernameModal: React.FC = () => {
                   }}
                 />
               )}
-              {!isChecking && isAvailable === true && <Check size={18} color="var(--emerald)" />}
-              {!isChecking && isAvailable === false && <X size={18} color="var(--danger)" />}
+              {!isChecking && isAvailable === true && <CheckIcon width={18} height={18} color="var(--emerald)" />}
+              {!isChecking && isAvailable === false && <Cross2Icon width={18} height={18} color="var(--danger)" />}
             </div>
           </div>
 
@@ -151,7 +151,7 @@ export const UsernameModal: React.FC = () => {
                 marginBottom: '16px',
               }}
             >
-              <AlertCircle size={14} />
+              <ExclamationTriangleIcon width={14} height={14} />
               <span>{errorMsg}</span>
             </div>
           )}

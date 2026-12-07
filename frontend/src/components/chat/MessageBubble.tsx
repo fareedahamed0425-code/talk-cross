@@ -4,7 +4,7 @@ import { useChat } from '../../context/ChatContext.js';
 import { useSocket } from '../../context/SocketContext.js';
 import { Message } from '../../types/index.js';
 import { formatMessageTime, getAvatarFallbackColor, resolveMediaUrl } from '../../utils/format.js';
-import { Reply, Edit3, Trash2, Copy, MoreHorizontal, ZoomIn, Image as ImageIcon } from 'lucide-react';
+import { CornerTopLeftIcon, Pencil2Icon, TrashIcon, CopyIcon, DotsHorizontalIcon, ZoomInIcon, ImageIcon } from '@radix-ui/react-icons';
 import { MessageStatusTicks } from './MessageStatusTicks.js';
 
 interface MessageBubbleProps {
@@ -170,7 +170,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onOpenIma
             zIndex: 10,
           }}
         >
-          <Reply size={15} />
+          <CornerTopLeftIcon width={15} height={15} />
         </div>
       )}
 
@@ -252,7 +252,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onOpenIma
                   fontStyle: 'italic',
                 }}
               >
-                <ImageIcon size={18} style={{ opacity: 0.6, flexShrink: 0 }} />
+                <ImageIcon width={18} height={18} style={{ opacity: 0.6, flexShrink: 0 }} />
                 <span>Photo unavailable</span>
               </div>
             ) : (
@@ -273,7 +273,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onOpenIma
                 />
                 <div className="message-image-overlay">
                   <span className="image-zoom-hint">
-                    <ZoomIn size={12} />
+                    <ZoomInIcon width={12} height={12} />
                     <span>View</span>
                   </span>
                 </div>
@@ -320,7 +320,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onOpenIma
             title="Message options"
             aria-label="Message options"
           >
-            <MoreHorizontal size={14} />
+            <DotsHorizontalIcon width={14} height={14} />
           </button>
         )}
 
@@ -335,24 +335,24 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onOpenIma
             }}
           >
             <button className="bubble-menu-item" onClick={handleReply}>
-              <Reply size={14} /> Reply
+              <CornerTopLeftIcon width={14} height={14} /> Reply
             </button>
 
             {message.content && (
               <button className="bubble-menu-item" onClick={handleCopy}>
-                <Copy size={14} /> Copy
+                <CopyIcon width={14} height={14} /> Copy
               </button>
             )}
 
             {canEdit && (
               <button className="bubble-menu-item" onClick={handleEdit}>
-                <Edit3 size={14} /> Edit
+                <Pencil2Icon width={14} height={14} /> Edit
               </button>
             )}
 
             {isSent && (
               <button className="bubble-menu-item danger" onClick={handleDelete}>
-                <Trash2 size={14} /> Delete
+                <TrashIcon width={14} height={14} /> Delete
               </button>
             )}
           </div>

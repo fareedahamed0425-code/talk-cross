@@ -3,7 +3,15 @@ import { useSocket } from '../../context/SocketContext.js';
 import { useChatPrivacy } from '../../utils/chatPrivacy.js';
 import { Conversation } from '../../types/index.js';
 import { formatLastSeen, getAvatarFallbackColor, getInitials } from '../../utils/format.js';
-import { ArrowLeft, PanelLeftOpen, ShieldCheck, Users, Palette } from 'lucide-react';
+import {
+  ArrowLeftIcon,
+  PinRightIcon,
+  LockClosedIcon,
+  PersonIcon,
+  BlendingModeIcon,
+  GlobeIcon,
+  AvatarIcon,
+} from '@radix-ui/react-icons';
 
 interface ChatHeaderProps {
   conversation: Conversation;
@@ -12,6 +20,8 @@ interface ChatHeaderProps {
   isSidebarCollapsed?: boolean;
   onToggleSidebar?: () => void;
   onOpenWallpaper?: () => void;
+  onOpenJoinRequests?: () => void;
+  onOpenGroupProfile?: () => void;
   hasCustomWallpaper?: boolean;
 }
 
@@ -22,12 +32,17 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
   isSidebarCollapsed,
   onToggleSidebar,
   onOpenWallpaper,
+  onOpenJoinRequests,
+  onOpenGroupProfile,
   hasCustomWallpaper,
 }) => {
   const { isOnline } = useSocket();
   const privacy = useChatPrivacy();
 
   const isGroup = !!conversation.is_group;
+  const isGroupAdmin = isGroup && (conversation.my_role === 'owner' || conversation.my_role === 'admin');
+  const isPublicGroup = isGroup && !!conversation.is_public;
+  const pendingCount = conversation.pending_requests_count || 0;
   const user = conversation.other_user;
   const online = !isGroup && (isOnline(user.id) || user.online_status);
 
@@ -47,7 +62,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
             title="Back to Conversations"
             aria-label="Back"
           >
-            <ArrowLeft size={22} />
+            <ArrowLeftIcon width={22} height={22} />
           </button>
         )}
 
@@ -58,11 +73,22 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
             className="icon-btn desktop-only"
             title="Expand Sidebar"
           >
-            <PanelLeftOpen size={19} />
+            <PinRightIcon width={19} height={19} />
           </button>
         )}
 
         {/* Avatar */}
+        <div
+          onClick={isGroup ? onOpenGroupProfile : undefined}
+          title={isGroup ? 'View Group Profile & Members' : undefined}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            cursor: isGroup && onOpenGroupProfile ? 'pointer' : 'default',
+            minWidth: 0,
+          }}
+        >
         <div className={`conv-avatar-wrap ${avatarBlurred ? 'blurred-privacy-avatar' : ''}`}>
           {isGroup ? (
             conversation.group_image ? (
@@ -76,7 +102,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
                   color: '#ffffff',
                 }}
               >
-                <Users size={18} />
+                <PersonIcon width={18} height={18} />
               </div>
             )
           ) : user.profile_image ? (
@@ -104,7 +130,27 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
             {typingText ? (
               <span className="typing-status-text">{typingText}</span>
             ) : isGroup ? (
-              <span>{conversation.members_count || conversation.members?.length || 2} members</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <span>{conversation.members_count || conversation.members?.length || 2} members</span>
+                {conversation.category && (
+                  <span
+                    style={{
+                      fontSize: '10.5px',
+                      fontWeight: 600,
+                      padding: '1px 6px',
+                      borderRadius: '9999px',
+                      backgroundColor: 'rgba(225, 29, 72, 0.16)',
+                      color: '#fda4af',
+                    }}
+                  >
+                    {conversation.category}
+                  </span>
+                )}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '11px', opacity: 0.85 }}>
+                  {isPublicGroup ? <GlobeIcon width={11} height={11} /> : <LockClosedIcon width={11} height={11} />}
+                  {isPublicGroup ? 'Public' : 'Private'}
+                </span>
+              </span>
             ) : online ? (
               <span>● Online</span>
             ) : (
@@ -115,13 +161,59 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
             </span>
           </div>
         </div>
+        </div>
       </div>
 
       {/* Header Actions */}
       <div className="chat-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        {/* Admin Join Requests Button for Public Groups */}
+        {isGroupAdmin && isPublicGroup && onOpenJoinRequests && (
+          <button
+            type="button"
+            onClick={onOpenJoinRequests}
+            className="icon-btn"
+            style={{
+              position: 'relative',
+              width: '34px',
+              height: '34px',
+              borderRadius: '8px',
+              color: pendingCount > 0 ? '#fda4af' : 'var(--text-secondary)',
+              backgroundColor: pendingCount > 0 ? 'rgba(225, 29, 72, 0.16)' : undefined,
+              border: pendingCount > 0 ? '1px solid rgba(225, 29, 72, 0.35)' : undefined,
+            }}
+            title="Manage Group Join Requests"
+            aria-label="Manage Group Join Requests"
+          >
+            <AvatarIcon width={18} height={18} />
+            {pendingCount > 0 && (
+              <span
+                style={{
+                  position: 'absolute',
+                  top: '-4px',
+                  right: '-4px',
+                  minWidth: '16px',
+                  height: '16px',
+                  borderRadius: '9999px',
+                  backgroundColor: 'var(--burgundy-vibrant, #e11d48)',
+                  color: '#ffffff',
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '0 4px',
+                }}
+              >
+                {pendingCount}
+              </span>
+            )}
+          </button>
+        )}
+
         {/* Custom Wallpaper Option */}
         {onOpenWallpaper && (
           <button
+            type="button"
             onClick={onOpenWallpaper}
             className="icon-btn"
             style={{
@@ -136,7 +228,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
             title={hasCustomWallpaper ? 'Chat Wallpaper Active (Click to edit)' : 'Customize Chat Background / Wallpaper'}
             aria-label="Customize Chat Background"
           >
-            <Palette size={18} />
+            <BlendingModeIcon width={18} height={18} />
             {hasCustomWallpaper && (
               <span
                 style={{
@@ -156,7 +248,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
 
         <div className="desktop-only-flex" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <div className="chat-header-e2ee-badge" title="Messages are protected with End-to-End Encryption (AES-256-GCM).">
-            <ShieldCheck size={14} color="#10b981" />
+            <LockClosedIcon width={14} height={14} color="#10b981" />
             <span>End-to-end encrypted</span>
           </div>
 

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext.js';
 import { useTheme } from '../../context/ThemeContext.js';
-import { MessageSquare, Shield, Smile, Zap, User, ArrowRight, Sun, Moon, CheckCheck, Heart } from 'lucide-react';
+import { ChatBubbleIcon, LockClosedIcon, FaceIcon, LightningBoltIcon, PersonIcon, ArrowRightIcon, SunIcon, MoonIcon, CheckCircledIcon, HeartFilledIcon } from '@radix-ui/react-icons';
 
 export const AuthScreen: React.FC = () => {
   const { signInWithGoogle, signInWithGithub, signInWithDemoUser, isLoading, error } = useAuth();
@@ -149,7 +149,7 @@ export const AuthScreen: React.FC = () => {
           pointerEvents: 'none',
         }}
       >
-        <Smile size={26} />
+        <FaceIcon width={26} height={26} />
       </div>
 
       {/* Floating Decorative Elements (Right Side) */}
@@ -175,7 +175,7 @@ export const AuthScreen: React.FC = () => {
       >
         <span style={{ fontSize: '14px', fontWeight: 500, color: '#fecdd3' }}>Let's catch up!</span>
         <span style={{ fontSize: '11px', color: '#fda4af', display: 'flex', alignItems: 'center', gap: '3px' }}>
-          9:41 PM <CheckCheck size={14} color="#67e8f9" />
+          9:41 PM <CheckCircledIcon width={14} height={14} color="#67e8f9" />
         </span>
       </div>
 
@@ -201,7 +201,7 @@ export const AuthScreen: React.FC = () => {
           pointerEvents: 'none',
         }}
       >
-        <Heart size={26} fill="#fb7185" />
+        <HeartFilledIcon width={26} height={26} color="#fb7185" />
       </div>
 
       {/* Floating Theme Switcher */}
@@ -219,7 +219,7 @@ export const AuthScreen: React.FC = () => {
         }}
         title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
       >
-        {theme === 'dark' ? <Sun size={18} color="#f59e0b" /> : <Moon size={18} color="#fda4af" />}
+        {theme === 'dark' ? <SunIcon width={18} height={18} color="#f59e0b" /> : <MoonIcon width={18} height={18} color="#fda4af" />}
       </button>
 
       {/* Central Card */}
@@ -257,7 +257,7 @@ export const AuthScreen: React.FC = () => {
             border: '1px solid rgba(255, 255, 255, 0.15)',
           }}
         >
-          <MessageSquare size={32} />
+          <ChatBubbleIcon width={32} height={32} />
         </div>
 
         {/* Brand Name */}
@@ -364,7 +364,7 @@ export const AuthScreen: React.FC = () => {
           <span>{isLoading ? 'Connecting...' : 'Continue with Google'}</span>
 
           <div style={{ position: 'absolute', right: '18px', display: 'flex', alignItems: 'center' }}>
-            <ArrowRight size={18} />
+            <ArrowRightIcon width={18} height={18} />
           </div>
         </button>
 
@@ -415,7 +415,7 @@ export const AuthScreen: React.FC = () => {
           <span>{isLoading ? 'Connecting...' : 'Continue with GitHub'}</span>
 
           <div style={{ position: 'absolute', right: '18px', display: 'flex', alignItems: 'center' }}>
-            <ArrowRight size={18} />
+            <ArrowRightIcon width={18} height={18} />
           </div>
         </button>
 
@@ -467,7 +467,7 @@ export const AuthScreen: React.FC = () => {
                 e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.08)';
               }}
             >
-              <User size={15} color="#fda4af" />
+              <PersonIcon width={15} height={15} color="#fda4af" />
               <span>Sign in as @fareed</span>
             </button>
 
@@ -497,7 +497,7 @@ export const AuthScreen: React.FC = () => {
                 e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.08)';
               }}
             >
-              <User size={15} color="#fda4af" />
+              <PersonIcon width={15} height={15} color="#fda4af" />
               <span>Sign in as @rahul</span>
             </button>
           </div>
@@ -559,19 +559,19 @@ export const AuthScreen: React.FC = () => {
           }}
         >
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <Zap size={18} color="#f43f5e" style={{ marginBottom: '6px' }} />
+            <LightningBoltIcon width={18} height={18} color="#f43f5e" style={{ marginBottom: '6px' }} />
             <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#f4f4f5' }}>Instant Messages</span>
             <span style={{ fontSize: '10.5px', color: '#71717a', marginTop: '2px' }}>Real-time chatting</span>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <Smile size={18} color="#fb7185" style={{ marginBottom: '6px' }} />
+            <FaceIcon width={18} height={18} color="#fb7185" style={{ marginBottom: '6px' }} />
             <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#f4f4f5' }}>Sticker Studio</span>
             <span style={{ fontSize: '10.5px', color: '#71717a', marginTop: '2px' }}>Create your own</span>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <Shield size={18} color="#fda4af" style={{ marginBottom: '6px' }} />
+            <LockClosedIcon width={18} height={18} color="#fda4af" style={{ marginBottom: '6px' }} />
             <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#f4f4f5' }}>Private by Design</span>
             <span style={{ fontSize: '10.5px', color: '#71717a', marginTop: '2px' }}>Your chats, your space</span>
           </div>

@@ -1,11 +1,44 @@
 import { useState, useEffect } from 'react';
+import { api } from '../services/api.js';
+import { WallpaperDeviceConfig, WallpaperDeviceType } from '../types/index.js';
+
+export type { WallpaperDeviceConfig, WallpaperDeviceType };
+
+export const DEFAULT_DEVICE_CONFIG: WallpaperDeviceConfig = {
+  posX: 50,
+  posY: 50,
+  scale: 1,
+  fit: 'cover',
+};
 
 export interface ChatWallpaper {
   conversationId: string;
   dataUrl: string;
   overlayDim: number; // 0 to 1, default 0.65
   blur: number; // 0 to 10px, default 0
+  deviceSettings?: Partial<Record<WallpaperDeviceType, WallpaperDeviceConfig>>;
   updatedAt: string;
+}
+
+export function detectWallpaperDeviceType(): WallpaperDeviceType {
+  if (typeof window === 'undefined') return 'desktop';
+  const w = window.innerWidth;
+  if (w < 640) return 'mobile';
+  if (w <= 1024) return 'tablet';
+  return 'desktop';
+}
+
+export function getDeviceWallpaperConfig(
+  wallpaper: ChatWallpaper | null | undefined,
+  device: WallpaperDeviceType
+): WallpaperDeviceConfig {
+  const cfg = wallpaper?.deviceSettings?.[device];
+  return {
+    posX: cfg?.posX ?? DEFAULT_DEVICE_CONFIG.posX,
+    posY: cfg?.posY ?? DEFAULT_DEVICE_CONFIG.posY,
+    scale: cfg?.scale ?? DEFAULT_DEVICE_CONFIG.scale,
+    fit: cfg?.fit ?? DEFAULT_DEVICE_CONFIG.fit,
+  };
 }
 
 const STORAGE_PREFIX = 'talkcross_chat_wallpaper_';
@@ -51,9 +84,9 @@ export function getChatWallpaper(conversationId: string): ChatWallpaper | null {
 }
 
 /**
- * Save wallpaper for a conversation and broadcast change
+ * Save wallpaper for a conversation locally and sync to server across devices
  */
-export function saveChatWallpaper(wallpaper: ChatWallpaper): boolean {
+export function saveChatWallpaper(wallpaper: ChatWallpaper, syncToServer = true): boolean {
   if (typeof window === 'undefined' || !wallpaper.conversationId) return false;
 
   // Store in memory cache immediately
@@ -77,7 +110,6 @@ export function saveChatWallpaper(wallpaper: ChatWallpaper): boolean {
       saved = true;
     } catch (sessionErr) {
       console.warn('sessionStorage write also failed, retaining in-memory:', sessionErr);
-      // Still saved in memory cache for the active session
       saved = true;
     }
   }
@@ -93,13 +125,26 @@ export function saveChatWallpaper(wallpaper: ChatWallpaper): boolean {
     console.error('Failed to dispatch wallpaper event:', eventErr);
   }
 
+  if (syncToServer) {
+    api
+      .saveWallpaper(wallpaper.conversationId, {
+        dataUrl: wallpaper.dataUrl,
+        overlayDim: wallpaper.overlayDim,
+        blur: wallpaper.blur,
+        deviceSettings: wallpaper.deviceSettings,
+      })
+      .catch((err) => {
+        console.warn('Background wallpaper sync failed:', err);
+      });
+  }
+
   return saved;
 }
 
 /**
- * Remove wallpaper for a conversation and broadcast change
+ * Remove wallpaper for a conversation locally and on server
  */
-export function removeChatWallpaper(conversationId: string): void {
+export function removeChatWallpaper(conversationId: string, syncToServer = true): void {
   if (typeof window === 'undefined') return;
 
   memoryWallpaperCache.delete(conversationId);
@@ -123,6 +168,49 @@ export function removeChatWallpaper(conversationId: string): void {
   } catch (e) {
     console.error('Failed to dispatch wallpaper removal event:', e);
   }
+
+  if (syncToServer) {
+    api.deleteWallpaper(conversationId).catch((err) => {
+      console.warn('Background wallpaper delete sync failed:', err);
+    });
+  }
+}
+
+/**
+ * Sync all saved wallpapers from server for the signed-in user (desktop, tablet, mobile)
+ */
+export async function syncChatWallpapersFromServer(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  try {
+    const res = await api.getWallpapers();
+    for (const wp of res.wallpapers) {
+      saveChatWallpaper(
+        {
+          conversationId: wp.conversationId,
+          dataUrl: wp.dataUrl,
+          overlayDim: wp.overlayDim ?? 0.65,
+          blur: wp.blur ?? 0,
+          deviceSettings: wp.deviceSettings || {},
+          updatedAt: wp.updatedAt,
+        },
+        false
+      );
+    }
+  } catch (err) {
+    console.warn('Failed to sync wallpapers from server:', err);
+  }
+}
+
+export function useWallpaperDeviceType(): WallpaperDeviceType {
+  const [device, setDevice] = useState<WallpaperDeviceType>(() => detectWallpaperDeviceType());
+
+  useEffect(() => {
+    const onResize = () => setDevice(detectWallpaperDeviceType());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  return device;
 }
 
 /**

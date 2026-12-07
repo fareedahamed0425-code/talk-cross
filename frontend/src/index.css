@@ -936,16 +936,15 @@ input:focus, textarea:focus {
   color: rgba(255, 255, 255, 0.95);
 }
 
-/* Read State: Vivid Electric Blue Animated Double Ticks */
+/* Read State: Clean Electric Blue Double Ticks (no neon glow) */
 .status-ticks-wrap.is-read {
   color: #38bdf8;
-  filter: drop-shadow(0 0 2.5px rgba(56, 189, 248, 0.75));
 }
 
 .status-ticks-svg {
   display: block;
   overflow: visible;
-  transition: color 0.25s ease, filter 0.25s ease;
+  transition: color 0.25s ease;
 }
 
 /* Blue ticks dynamic entrance animation */
@@ -1980,4 +1979,94 @@ input:focus, textarea:focus {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* Smooth App-Like Screen Transitions (Zero shake, pure GPU opacity fade) */
+@keyframes chatMorphIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes panelMorphIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(10px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes panelMorphBack {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.chat-morph-in {
+  animation: chatMorphIn 0.14s ease-out both;
+  will-change: opacity;
+}
+
+.panel-morph-in {
+  animation: panelMorphIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.panel-morph-back {
+  animation: panelMorphBack 0.14s ease-out both;
+  will-change: opacity;
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 25%,
+    rgba(255, 255, 255, 0.13) 50%,
+    rgba(255, 255, 255, 0.05) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.35s ease-in-out infinite;
+}
+
+[data-theme='light'] .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.05) 25%,
+    rgba(0, 0, 0, 0.11) 50%,
+    rgba(0, 0, 0, 0.05) 75%
+  );
+  background-size: 200% 100%;
+}
+
+.icon-btn,
+.btn-primary,
+.btn-secondary {
+  user-select: none;
+  cursor: pointer;
+}
+
+.icon-btn:active,
+.btn-primary:active,
+.btn-secondary:active,
+.conv-item:active,
+.sidebar-nav-btn:active {
+  transform: scale(0.97);
 }

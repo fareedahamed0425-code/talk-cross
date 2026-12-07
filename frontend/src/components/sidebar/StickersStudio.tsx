@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSocket } from '../../context/SocketContext.js';
+import { useChat } from '../../context/ChatContext.js';
 import { api } from '../../services/api.js';
 import { Sticker } from '../../types/index.js';
-import { Smile, Trash2, Plus, Wand2 } from 'lucide-react';
+import { FaceIcon, TrashIcon, PlusIcon, MagicWandIcon } from '@radix-ui/react-icons';
 
 export const StickersStudio: React.FC = () => {
   const { showToast } = useSocket();
+  const { activeConversationId, sendMessage } = useChat();
   const [myStickers, setMyStickers] = useState<Sticker[]>([]);
   const [defaultStickers, setDefaultStickers] = useState<Sticker[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -134,6 +136,24 @@ export const StickersStudio: React.FC = () => {
     }
   };
 
+  const handleSendStickerFromStudio = async (sticker: Sticker) => {
+    if (!activeConversationId) {
+      showToast(`Open a chat first to send "${sticker.name}"`, 'info');
+      return;
+    }
+    try {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sticker.id);
+      await sendMessage({
+        messageType: 'sticker',
+        stickerId: isUuid && !sticker.is_default ? sticker.id : null,
+        mediaUrl: sticker.storage_url,
+      });
+      showToast(`Sent "${sticker.name}"`, 'success');
+    } catch (err: any) {
+      showToast(err.message || 'Failed to send sticker', 'warning');
+    }
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       {/* Header action */}
@@ -161,7 +181,7 @@ export const StickersStudio: React.FC = () => {
           onClick={() => fileInputRef.current?.click()}
           style={{ display: 'flex', gap: '6px', fontSize: '12.5px' }}
         >
-          <Plus size={16} /> New Sticker
+          <PlusIcon width={16} height={16} /> New Sticker
         </button>
         <input
           type="file"
@@ -228,7 +248,7 @@ export const StickersStudio: React.FC = () => {
                   borderColor: isRemovingBg ? 'var(--primary)' : undefined,
                 }}
               >
-                <Wand2 size={14} color={isRemovingBg ? 'var(--primary)' : 'inherit'} />
+                <MagicWandIcon width={14} height={14} color={isRemovingBg ? 'var(--primary)' : 'inherit'} />
                 {isRemovingBg ? 'Bg Erased' : 'Erase Bg'}
               </button>
             </div>
@@ -287,7 +307,7 @@ export const StickersStudio: React.FC = () => {
                 color: 'var(--text-muted)',
               }}
             >
-              <Smile size={24} style={{ margin: '0 auto 8px auto', opacity: 0.5 }} />
+              <FaceIcon width={24} height={24} style={{ margin: '0 auto 8px auto', opacity: 0.5 }} />
               <div style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginBottom: '4px' }}>
                 No custom stickers yet
               </div>
@@ -313,6 +333,16 @@ export const StickersStudio: React.FC = () => {
               {myStickers.map((sticker) => (
                 <div
                   key={sticker.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => handleSendStickerFromStudio(sticker)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleSendStickerFromStudio(sticker);
+                    }
+                  }}
+                  title={activeConversationId ? `Click to send "${sticker.name}"` : sticker.name}
                   style={{
                     backgroundColor: 'var(--bg-card)',
                     border: '1px solid var(--border-subtle)',
@@ -322,6 +352,8 @@ export const StickersStudio: React.FC = () => {
                     flexDirection: 'column',
                     alignItems: 'center',
                     position: 'relative',
+                    cursor: 'pointer',
+                    transition: 'transform 0.14s ease, border-color 0.14s ease',
                   }}
                 >
                   <img
@@ -348,7 +380,11 @@ export const StickersStudio: React.FC = () => {
                     {sticker.name}
                   </span>
                   <button
-                    onClick={() => handleDeleteSticker(sticker.id)}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDeleteSticker(sticker.id);
+                    }}
                     title="Delete Sticker"
                     style={{
                       position: 'absolute',
@@ -360,7 +396,7 @@ export const StickersStudio: React.FC = () => {
                       borderRadius: '4px',
                     }}
                   >
-                    <Trash2 size={12} />
+                    <TrashIcon width={12} height={12} />
                   </button>
                 </div>
               ))}
@@ -380,7 +416,7 @@ export const StickersStudio: React.FC = () => {
               textTransform: 'uppercase',
             }}
           >
-            Starter Sticker Pack
+            Indian Memes & Dialogues Pack
           </div>
           <div
             style={{
@@ -392,6 +428,16 @@ export const StickersStudio: React.FC = () => {
             {defaultStickers.map((sticker) => (
               <div
                 key={sticker.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => handleSendStickerFromStudio(sticker)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleSendStickerFromStudio(sticker);
+                  }
+                }}
+                title={activeConversationId ? `Click to send "${sticker.name}"` : sticker.name}
                 style={{
                   backgroundColor: 'var(--bg-card)',
                   border: '1px solid var(--border-subtle)',
@@ -400,6 +446,8 @@ export const StickersStudio: React.FC = () => {
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
+                  cursor: 'pointer',
+                  transition: 'transform 0.14s ease, border-color 0.14s ease',
                 }}
               >
                 <img
@@ -408,7 +456,7 @@ export const StickersStudio: React.FC = () => {
                   style={{
                     width: '100%',
                     height: '75px',
-                    objectFit: 'cover',
+                    objectFit: 'contain',
                     borderRadius: '6px',
                     marginBottom: '6px',
                   }}

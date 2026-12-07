@@ -63,6 +63,9 @@ ALTER TABLE conversations ADD COLUMN IF NOT EXISTS is_group BOOLEAN DEFAULT FALS
 ALTER TABLE conversations ADD COLUMN IF NOT EXISTS title VARCHAR(100);
 ALTER TABLE conversations ADD COLUMN IF NOT EXISTS group_image TEXT;
 ALTER TABLE conversations ADD COLUMN IF NOT EXISTS created_by UUID REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS is_public BOOLEAN DEFAULT FALSE;
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS category VARCHAR(40) DEFAULT 'General';
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS description VARCHAR(255);
 
 -- 6. CONVERSATION MEMBERS TABLE
 CREATE TABLE IF NOT EXISTS conversation_members (
@@ -124,3 +127,31 @@ CREATE INDEX IF NOT EXISTS idx_message_reads_user ON message_reads (user_id);
 CREATE INDEX IF NOT EXISTS idx_message_reads_message ON message_reads (message_id);
 
 CREATE INDEX IF NOT EXISTS idx_stickers_user ON stickers (user_id);
+
+-- 9. GROUP JOIN REQUESTS TABLE (For public groups requiring admin approval)
+CREATE TABLE IF NOT EXISTS group_join_requests (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    conversation_id UUID NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    CONSTRAINT unique_group_join_request UNIQUE (conversation_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_group_join_requests_conv_status ON group_join_requests (conversation_id, status);
+CREATE INDEX IF NOT EXISTS idx_group_join_requests_user ON group_join_requests (user_id, status);
+
+-- 10. SYNCED CHAT WALLPAPERS TABLE (Per user & conversation, with per-device framing)
+CREATE TABLE IF NOT EXISTS chat_wallpapers (
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    conversation_id UUID NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    data_url TEXT NOT NULL,
+    overlay_dim REAL DEFAULT 0.65,
+    blur REAL DEFAULT 0,
+    device_settings JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    PRIMARY KEY (user_id, conversation_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_chat_wallpapers_user ON chat_wallpapers (user_id);

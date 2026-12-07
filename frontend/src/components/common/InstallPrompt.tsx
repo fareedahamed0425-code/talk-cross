@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MonitorDown, X, Download, Share } from 'lucide-react';
+import { DesktopIcon, Cross2Icon, DownloadIcon, Share1Icon } from '@radix-ui/react-icons';
 
 export const InstallPrompt: React.FC = () => {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -101,7 +101,7 @@ export const InstallPrompt: React.FC = () => {
           boxShadow: '0 4px 12px rgba(159, 18, 57, 0.35)',
         }}
       >
-        <MonitorDown size={22} />
+        <DesktopIcon width={22} height={22} />
       </div>
 
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -128,7 +128,7 @@ export const InstallPrompt: React.FC = () => {
           cursor: 'pointer',
         }}
       >
-        <Download size={14} /> Install
+        <DownloadIcon width={14} height={14} /> Install
       </button>
 
       <button
@@ -146,7 +146,7 @@ export const InstallPrompt: React.FC = () => {
         }}
         title="Dismiss"
       >
-        <X size={16} />
+        <Cross2Icon width={16} height={16} />
       </button>
 
       {/* iOS Safari instructions tooltip */}
@@ -168,7 +168,7 @@ export const InstallPrompt: React.FC = () => {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600, marginBottom: '4px' }}>
-            <Share size={14} color="var(--primary)" /> Add to Home Screen:
+            <Share1Icon width={14} height={14} color="var(--primary)" /> Add to Home Screen:
           </div>
           Tap the <strong>Share</strong> button in Safari toolbar, then select <strong>'Add to Home Screen'</strong>.
         </div>

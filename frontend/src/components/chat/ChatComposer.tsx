@@ -6,12 +6,12 @@ import { api } from '../../services/api.js';
 import { Sticker } from '../../types/index.js';
 import { generateTalkCrossMediaName } from '../../utils/format.js';
 import {
-  Send,
-  Smile,
-  Paperclip,
-  X,
-  Sparkles,
-} from 'lucide-react';
+  PaperPlaneIcon,
+  FaceIcon,
+  Link2Icon,
+  Cross2Icon,
+  MagicWandIcon,
+} from '@radix-ui/react-icons';
 
 const EMOJI_CATEGORIES = [
   {
@@ -196,9 +196,10 @@ export const ChatComposer: React.FC = () => {
 
   const handleSendSticker = async (sticker: Sticker) => {
     setShowPicker(false);
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sticker.id);
     await sendMessage({
       messageType: 'sticker',
-      stickerId: sticker.id,
+      stickerId: isUuid && !sticker.is_default ? sticker.id : null,
       mediaUrl: sticker.storage_url,
     });
   };
@@ -296,7 +297,7 @@ export const ChatComposer: React.FC = () => {
             </div>
           </div>
           <button onClick={cancelReply} className="icon-btn" style={{ width: '26px', height: '26px' }}>
-            <X size={15} />
+            <Cross2Icon width={15} height={15} />
           </button>
         </div>
       )}
@@ -316,7 +317,7 @@ export const ChatComposer: React.FC = () => {
             </div>
           </div>
           <button onClick={cancelEdit} className="icon-btn" style={{ width: '26px', height: '26px' }}>
-            <X size={15} />
+            <Cross2Icon width={15} height={15} />
           </button>
         </div>
       )}
@@ -355,7 +356,7 @@ export const ChatComposer: React.FC = () => {
               title="Cancel Upload"
               style={{ width: '32px', height: '32px' }}
             >
-              <X size={16} />
+              <Cross2Icon width={16} height={16} />
             </button>
             <button
               className="btn-primary"
@@ -379,7 +380,7 @@ export const ChatComposer: React.FC = () => {
               className={`picker-header-tab ${mainPickerTab === 'emoji' ? 'active' : ''}`}
               onClick={() => setMainPickerTab('emoji')}
             >
-              <Smile size={16} />
+              <FaceIcon width={16} height={16} />
               <span>Emojis</span>
             </button>
 
@@ -391,7 +392,7 @@ export const ChatComposer: React.FC = () => {
                 loadStickers();
               }}
             >
-              <Sparkles size={16} />
+              <MagicWandIcon width={16} height={16} />
               <span>Stickers</span>
             </button>
           </div>
@@ -449,7 +450,7 @@ export const ChatComposer: React.FC = () => {
                   onClick={() => setStickerTab('default')}
                   className={`sticker-sub-tab ${stickerTab === 'default' ? 'active' : ''}`}
                 >
-                  Starter Pack ({defaultStickers.length})
+                  Indian Memes ({defaultStickers.length})
                 </button>
               </div>
 
@@ -491,7 +492,7 @@ export const ChatComposer: React.FC = () => {
             title="Emojis & Stickers"
             style={{ color: showPicker ? 'var(--primary)' : 'var(--text-secondary)' }}
           >
-            <Smile size={20} />
+            <FaceIcon width={20} height={20} />
           </button>
 
           {/* Text Area */}
@@ -513,7 +514,7 @@ export const ChatComposer: React.FC = () => {
             title="Attach Photo"
             style={{ color: 'var(--text-secondary)' }}
           >
-            <Paperclip size={19} />
+            <Link2Icon width={19} height={19} />
           </button>
           <input
             type="file"
@@ -532,7 +533,7 @@ export const ChatComposer: React.FC = () => {
           className="send-btn"
           title="Send message"
         >
-          <Send size={18} />
+          <PaperPlaneIcon width={18} height={18} />
         </button>
       </div>
     </div>

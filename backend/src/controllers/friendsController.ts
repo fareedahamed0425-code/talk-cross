@@ -440,7 +440,7 @@ export async function getFriendsList(req: Request, res: Response): Promise<void>
       return;
     }
 
-    // Fetch friends joined with their conversation id (if exists)
+    // Fetch each friend once, along with their 1-on-1 direct conversation id (if exists)
     const sql = `
       SELECT 
         u.id,
@@ -451,11 +451,20 @@ export async function getFriendsList(req: Request, res: Response): Promise<void>
         u.online_status,
         u.last_seen,
         f.created_at AS friendship_date,
-        cm1.conversation_id
+        dm.conversation_id
       FROM friendships f
       JOIN users u ON u.id = f.friend_id
-      LEFT JOIN conversation_members cm1 ON cm1.user_id = f.user_id
-      LEFT JOIN conversation_members cm2 ON cm2.conversation_id = cm1.conversation_id AND cm2.user_id = u.id
+      LEFT JOIN LATERAL (
+        SELECT cm1.conversation_id
+        FROM conversation_members cm1
+        JOIN conversation_members cm2 ON cm2.conversation_id = cm1.conversation_id
+        JOIN conversations c ON c.id = cm1.conversation_id
+        WHERE cm1.user_id = f.user_id
+          AND cm2.user_id = u.id
+          AND c.is_group = false
+        ORDER BY c.updated_at DESC
+        LIMIT 1
+      ) dm ON true
       WHERE f.user_id = $1
       ORDER BY u.online_status DESC, u.display_name ASC
     `;

@@ -6,6 +6,7 @@ import { sounds } from '../services/audio.js';
 import { notificationService } from '../services/notificationService.js';
 import { chatPrivacy } from '../utils/chatPrivacy.js';
 import { encryptMessage, decryptMessage } from '../utils/crypto.js';
+import { syncChatWallpapersFromServer } from '../utils/chatWallpaperStorage.js';
 import { Conversation, Message, MessageType } from '../types/index.js';
 
 interface OfflineQueueItem {
@@ -131,6 +132,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     if (user) {
       refreshConversations();
+      syncChatWallpapersFromServer();
     } else {
       setConversations([]);
       setMessages([]);
@@ -281,7 +283,11 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
           // If we sent this message and had an optimistic message pending, replace it
           if (msg.sender_id === user?.id) {
             const pendingIdx = prev.findIndex(
-              (m) => m.sending && (m.id.startsWith('temp_')) && m.content === decryptedContent
+              (m) =>
+                m.sending &&
+                m.id.startsWith('temp_') &&
+                m.message_type === decryptedMsg.message_type &&
+                (m.content || '') === (decryptedContent || '')
             );
             if (pendingIdx !== -1) {
               const updated = [...prev];
@@ -712,9 +718,13 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
         replyToMessageId: queueItem.replyToMessageId,
       });
 
-      // Update message state from sending (clock) to confirmed message
-      setMessages((prev) =>
-        prev.map((m) =>
+      // Update message state from sending (clock) to confirmed message (deduplicating if socket already delivered it)
+      setMessages((prev) => {
+        const alreadyExists = prev.some((m) => m.id === res.message.id);
+        if (alreadyExists) {
+          return prev.filter((m) => m.id !== tempId);
+        }
+        return prev.map((m) =>
           m.id === tempId
             ? {
                 ...res.message,
@@ -724,8 +734,8 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 is_delivered: res.message.is_delivered,
               }
             : m
-        )
-      );
+        );
+      });
 
       // Update conversation list
       setConversations((prev) => {

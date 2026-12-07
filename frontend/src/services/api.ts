@@ -8,6 +8,9 @@ import {
   Sticker,
   UserStats,
   MessageType,
+  PublicGroup,
+  GroupJoinRequest,
+  SyncedWallpaperPayload,
 } from '../types/index.js';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
@@ -144,6 +147,31 @@ class ApiService {
     return this.request('/conversations');
   }
 
+  public async getConversationById(id: string): Promise<{ conversation: Conversation }> {
+    return this.request(`/conversations/${id}`);
+  }
+
+  public async updateGroupMemberRole(
+    groupId: string,
+    memberId: string,
+    role: 'admin' | 'member'
+  ): Promise<{ success: boolean; memberId: string; role: string }> {
+    return this.request(`/conversations/${groupId}/members/${memberId}/role`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    });
+  }
+
+  public async transferGroupOwnership(
+    groupId: string,
+    targetUserId: string
+  ): Promise<{ success: boolean; newOwnerId: string }> {
+    return this.request(`/conversations/${groupId}/transfer-ownership`, {
+      method: 'POST',
+      body: JSON.stringify({ targetUserId }),
+    });
+  }
+
   public async getOrCreateConversation(targetUserId: string): Promise<{ conversationId: string; created: boolean }> {
     return this.request('/conversations', {
       method: 'POST',
@@ -155,10 +183,68 @@ class ApiService {
     title: string;
     memberIds: string[];
     groupImage?: string | null;
+    isPublic?: boolean;
+    category?: string;
+    description?: string | null;
   }): Promise<{ conversationId: string; created: boolean }> {
     return this.request('/conversations/group', {
       method: 'POST',
       body: JSON.stringify(payload),
+    });
+  }
+
+  public async getPublicGroups(category?: string, queryText?: string): Promise<{ groups: PublicGroup[] }> {
+    const params = new URLSearchParams();
+    if (category && category !== 'All') params.set('category', category);
+    if (queryText?.trim()) params.set('q', queryText.trim());
+    const qs = params.toString();
+    return this.request(`/conversations/public${qs ? `?${qs}` : ''}`);
+  }
+
+  public async requestJoinGroup(groupId: string): Promise<{ status: string; alreadyMember?: boolean; message?: string }> {
+    return this.request(`/conversations/${groupId}/join-request`, {
+      method: 'POST',
+    });
+  }
+
+  public async getGroupJoinRequests(groupId: string): Promise<{ requests: GroupJoinRequest[] }> {
+    return this.request(`/conversations/${groupId}/join-requests`);
+  }
+
+  public async respondGroupJoinRequest(
+    groupId: string,
+    requestId: string,
+    action: 'approve' | 'reject'
+  ): Promise<{ success: boolean; status: string }> {
+    return this.request(`/conversations/${groupId}/join-requests/${requestId}`, {
+      method: 'POST',
+      body: JSON.stringify({ action }),
+    });
+  }
+
+  // --- SYNCED WALLPAPERS ---
+  public async getWallpapers(): Promise<{ wallpapers: SyncedWallpaperPayload[] }> {
+    return this.request('/conversations/wallpapers');
+  }
+
+  public async saveWallpaper(
+    conversationId: string,
+    payload: {
+      dataUrl: string;
+      overlayDim: number;
+      blur: number;
+      deviceSettings?: SyncedWallpaperPayload['deviceSettings'];
+    }
+  ): Promise<{ wallpaper: SyncedWallpaperPayload }> {
+    return this.request(`/conversations/${conversationId}/wallpaper`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public async deleteWallpaper(conversationId: string): Promise<{ success: boolean }> {
+    return this.request(`/conversations/${conversationId}/wallpaper`, {
+      method: 'DELETE',
     });
   }
 
