@@ -1,6 +1,15 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { auth, googleProvider, githubProvider, signInWithPopup, fbSignOut } from '../config/firebase.js';
+import {
+  auth,
+  googleProvider,
+  githubProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  fbSignOut,
+  AuthProvider as FirebaseAuthProvider,
+} from '../config/firebase.js';
 import { api } from '../services/api.js';
 import { User, UserStats } from '../types/index.js';
 
@@ -60,7 +69,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const formatAuthError = (err: any, providerName: string): string => {
+    if (err?.code === 'auth/account-exists-with-different-credential') {
+      return 'An account already exists with the same email address using a different sign-in method.';
+    }
+    if (err?.code === 'auth/popup-closed-by-user') {
+      return 'Sign-in popup was closed before completing login. Please try again.';
+    }
+    return err?.message || `${providerName} Sign-In failed`;
+  };
+
   useEffect(() => {
+    // Handle any pending redirect sign-in result/errors
+    getRedirectResult(auth).catch((err: any) => {
+      console.error('Redirect Sign-In Error:', err);
+      if (err?.code !== 'auth/cancelled-popup-request') {
+        setError(formatAuthError(err, 'Redirect'));
+      }
+    });
+
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       setIsLoading(true);
       if (fbUser) {
@@ -96,39 +123,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => unsubscribe();
   }, []);
 
-  const signInWithGoogle = async () => {
+  const signInWithProvider = async (provider: FirebaseAuthProvider, providerName: string) => {
     try {
       setIsLoading(true);
       setError(null);
-      const cred = await signInWithPopup(auth, googleProvider);
+      const cred = await signInWithPopup(auth, provider);
       const idToken = await cred.user.getIdToken();
       await syncWithBackend(idToken, cred.user);
     } catch (err: any) {
-      console.error('Google Sign-In Error:', err);
-      setError(err.message || 'Google Sign-In failed');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const signInWithGithub = async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const cred = await signInWithPopup(auth, githubProvider);
-      const idToken = await cred.user.getIdToken();
-      await syncWithBackend(idToken, cred.user);
-    } catch (err: any) {
-      console.error('GitHub Sign-In Error:', err);
-      if (err.code === 'auth/account-exists-with-different-credential') {
-        setError('An account already exists with the same email address using a different sign-in method.');
-      } else {
-        setError(err.message || 'GitHub Sign-In failed');
+      if (
+        err?.code === 'auth/popup-blocked' ||
+        err?.code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        // Fallback to full-page redirect when popups are blocked (e.g., PWAs, mobile/in-app browsers)
+        try {
+          await signInWithRedirect(auth, provider);
+          return;
+        } catch (redirectErr: any) {
+          console.error(`${providerName} Redirect Sign-In Error:`, redirectErr);
+          setError(formatAuthError(redirectErr, providerName));
+        }
+      } else if (err?.code !== 'auth/cancelled-popup-request') {
+        console.error(`${providerName} Sign-In Error:`, err);
+        setError(formatAuthError(err, providerName));
       }
     } finally {
       setIsLoading(false);
     }
   };
+
+  const signInWithGoogle = () => signInWithProvider(googleProvider, 'Google');
+
+  const signInWithGithub = () => signInWithProvider(githubProvider, 'GitHub');
 
   // Instant developer demo user sign in (for rapid local preview)
   const signInWithDemoUser = async (customName: string = 'Fareed') => {
